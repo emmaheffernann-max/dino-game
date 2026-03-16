@@ -1,0 +1,2568 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dino Maths Adventure</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Baloo+2:wght@400;500;600;700;800&display=swap');
+
+html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+
+* { font-family: 'Fredoka', 'Baloo 2', sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+.screen { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; overflow-y: auto; overflow-x: hidden; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* Dino world backgrounds */
+.bg-jungle {
+  background: linear-gradient(180deg, #87CEEB 0%, #98E4D6 15%, #5CB85C 30%, #4A8B3F 100%);
+}
+.bg-volcano {
+  background: linear-gradient(180deg, #FF9966 0%, #FF6B6B 20%, #C44D3C 40%, #8B3A2F 100%);
+}
+.bg-ocean {
+  background: linear-gradient(180deg, #74b9ff 0%, #0984e3 30%, #0C6B3A 60%, #2d6a4f 100%);
+}
+.bg-night {
+  background: linear-gradient(180deg, #2d3436 0%, #0c3547 30%, #1a472a 60%, #2d6a4f 100%);
+}
+
+/* Animations */
+@keyframes bounceIn {
+  0% { transform: scale(0); opacity: 0; }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-5deg); }
+  75% { transform: rotate(5deg); }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+@keyframes slideUp {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes starBurst {
+  0% { transform: scale(0) rotate(0deg); opacity: 0; }
+  50% { transform: scale(1.3) rotate(180deg); opacity: 1; }
+  100% { transform: scale(1) rotate(360deg); opacity: 1; }
+}
+@keyframes lavaFlow {
+  0%, 100% { transform: translateY(0) scaleX(1); }
+  50% { transform: translateY(-4px) scaleX(1.05); }
+}
+@keyframes celebrate {
+  0% { transform: translateY(0) scale(1); }
+  25% { transform: translateY(-20px) scale(1.1); }
+  50% { transform: translateY(0) scale(1); }
+  75% { transform: translateY(-10px) scale(1.05); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes confettiFall {
+  0% { transform: translateY(-100%) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100%) rotate(720deg); opacity: 0; }
+}
+@keyframes eggCrack {
+  0% { transform: scale(1) rotate(0); }
+  20% { transform: scale(1.05) rotate(-3deg); }
+  40% { transform: scale(1.1) rotate(3deg); }
+  60% { transform: scale(1.05) rotate(-2deg); }
+  80% { transform: scale(1.15) rotate(0); }
+  100% { transform: scale(1.2) rotate(0); opacity: 0; }
+}
+
+.animate-bounce-in { animation: bounceIn 0.5s ease-out forwards; }
+.animate-float { animation: float 3s ease-in-out infinite; }
+.animate-wiggle { animation: wiggle 1s ease-in-out infinite; }
+.animate-pop { animation: pop 0.3s ease-out; }
+.animate-slide-up { animation: slideUp 0.4s ease-out forwards; }
+.animate-star-burst { animation: starBurst 0.6s ease-out forwards; }
+.animate-celebrate { animation: celebrate 0.8s ease-in-out; }
+.animate-lava { animation: lavaFlow 2s ease-in-out infinite; }
+
+/* Game elements */
+.dino-btn {
+  border-radius: 20px;
+  border: 4px solid rgba(0,0,0,0.15);
+  box-shadow: 0 6px 0 rgba(0,0,0,0.2), 0 8px 20px rgba(0,0,0,0.1);
+  transition: all 0.15s ease;
+  min-height: 64px;
+  cursor: pointer;
+  -webkit-user-select: none;
+}
+.dino-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgba(0,0,0,0.2), 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.egg {
+  width: 52px; height: 64px;
+  background: linear-gradient(135deg, #FFECD2 0%, #FCB69F 100%);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  border: 3px solid #E8A87C;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1.1rem; color: #8B5E3C;
+  cursor: grab; transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+}
+.egg:active { cursor: grabbing; transform: scale(1.1); }
+.egg.in-frame {
+  width: 44px; height: 52px;
+}
+
+.path-node.playable {
+  cursor: pointer;
+  box-shadow: 0 0 16px rgba(255,255,255,0.4);
+}
+
+.ten-frame {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  padding: 10px;
+  background: rgba(255,255,255,0.9);
+  border-radius: 16px;
+  border: 4px solid #8B7355;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,0.1);
+}
+.ten-frame-cell {
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  border: 3px dashed #ccc;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.6);
+  transition: all 0.2s;
+}
+.ten-frame-cell.filled {
+  border-style: solid;
+  border-color: #55c57a;
+  background: #e8f8f0;
+}
+
+.nest {
+  background: linear-gradient(135deg, #D4A574 0%, #A0784C 100%);
+  border-radius: 0 0 50% 50%;
+  border: 4px solid #8B6914;
+  padding: 16px;
+  min-height: 90px;
+  display: flex; flex-wrap: wrap; gap: 6px;
+  align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  position: relative;
+}
+.nest::before {
+  content: '🪹'; position: absolute; top: -18px; left: 50%;
+  transform: translateX(-50%); font-size: 1.5rem;
+}
+
+.number-line {
+  position: relative;
+  height: 80px;
+  background: linear-gradient(90deg, #4A8B3F 0%, #6BBF59 50%, #4A8B3F 100%);
+  border-radius: 40px;
+  border: 4px solid #3A6B2F;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.progress-path {
+  display: flex; align-items: center; gap: 4px;
+  flex-wrap: wrap; justify-content: center;
+}
+.path-node {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1rem;
+  border: 3px solid rgba(0,0,0,0.15);
+  transition: all 0.3s;
+}
+.path-node.completed {
+  background: linear-gradient(135deg, #FFD700, #FFA500);
+  color: #8B4513;
+  box-shadow: 0 0 12px rgba(255,215,0,0.5);
+}
+.path-node.current {
+  background: linear-gradient(135deg, #FF6B6B, #FF4757);
+  color: white;
+  animation: float 2s ease-in-out infinite;
+  box-shadow: 0 0 16px rgba(255,75,75,0.5);
+}
+.path-node.locked {
+  background: #ccc;
+  color: #999;
+}
+
+.reward-item {
+  transition: all 0.3s;
+  cursor: pointer;
+}
+.reward-item:hover { transform: scale(1.1); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 20px; left: 50%;
+  transform: translateX(-50%); padding: 14px 28px;
+  border-radius: 16px; font-weight: 600;
+  z-index: 1000; animation: slideUp 0.3s ease-out;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+}
+.toast-success { background: #55c57a; color: white; }
+.toast-error { background: #FF6B6B; color: white; }
+.toast-info { background: #74b9ff; color: white; }
+
+/* Modal overlay */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 999; animation: fadeIn 0.2s;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Confetti */
+.confetti-piece {
+  position: fixed; width: 12px; height: 12px;
+  z-index: 1001; pointer-events: none;
+  animation: confettiFall 2s ease-in forwards;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 4px; }
+
+/* Touch-friendly */
+@media (pointer: coarse) {
+  .dino-btn { min-height: 72px; }
+  .egg { width: 58px; height: 70px; }
+}
+
+.dragging { opacity: 0.6; transform: scale(1.15); }
+
+/* Home nav dots */
+.nav-dot { width: 12px; height: 12px; border-radius: 50%; transition: all 0.3s; }
+.nav-dot.active { transform: scale(1.3); }
+</style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full w-full overflow-hidden" style="margin:0;padding:0;">
+  <div id="app" class="h-full w-full relative" style="max-width:100%;overflow:hidden;">
+   <button id="global-logout-btn" onclick="logoutStudent()" class="fixed top-4 left-4 bg-white/90 text-red-700 text-sm font-bold px-4 py-2 rounded-full shadow-lg z-[1200] hover:bg-white transition" style="display:none;">↩ Log out</button>
+   <!-- ==================== SCREEN 0A: STUDENT NAME ==================== -->
+   <div id="screen-student-name" class="screen active bg-jungle">
+    <div class="flex flex-col items-center justify-center h-full w-full p-6 relative" style="min-height:100%;">
+     <button onclick="navigateTo('teacher')" class="absolute top-4 right-4 bg-white/20 hover:bg-white/30 text-white text-sm font-bold px-4 py-2 rounded-full transition z-10">Teacher Log In</button>
+     <div class="absolute top-4 left-4 text-4xl animate-float" style="animation-delay:0.2s;">🌿</div>
+     <div class="absolute top-4 right-4 text-4xl animate-float" style="animation-delay:0.8s;">🌴</div>
+     <div class="absolute bottom-8 left-8 text-3xl animate-float" style="animation-delay:1.2s;">🦕</div>
+     <div class="absolute bottom-8 right-8 text-3xl animate-float" style="animation-delay:0.5s;">🦖</div>
+     <div class="animate-bounce-in mb-4 text-center">
+      <div class="text-6xl mb-3">🦖</div>
+      <h1 class="text-3xl md:text-4xl font-extrabold text-white" style="text-shadow: 3px 3px 0 #3A6B2F, 0 6px 20px rgba(0,0,0,0.3);">Welcome to Dino Maths!</h1>
+     </div>
+     <p class="text-xl text-yellow-100 text-center mb-6 max-w-md">What's your name and class, dino explorer?</p>
+     <div class="bg-white/20 backdrop-blur-sm rounded-3xl p-8 w-full max-w-md mx-4 animate-slide-up">
+      <input id="student-name-input" type="text" maxlength="20" placeholder="Your name..." class="w-full rounded-2xl px-6 py-4 text-2xl font-bold text-center border-4 border-yellow-300 focus:border-orange-400 outline-none mb-4" onkeypress="if(event.key==='Enter') document.getElementById('student-class-input').focus()">
+      <select id="student-class-input" class="w-full rounded-2xl px-6 py-4 text-2xl font-bold text-center border-4 border-yellow-300 focus:border-orange-400 outline-none mb-6">
+        <option value="">Select your class...</option>
+        <option value="1A">Class 1A 🦕</option>
+        <option value="1B">Class 1B 🦖</option>
+        <option value="1C">Class 1C 🐢</option>
+      </select>
+      <button onclick="startWithName()" class="dino-btn bg-gradient-to-b from-yellow-400 to-orange-500 text-white text-2xl font-bold px-8 py-4 w-full flex items-center justify-center gap-2">Let's Play! 🎮</button>
+     </div>
+     <p class="text-white text-sm mt-6 text-center">Your name and class will be saved for your adventures!</p>
+     <div id="saved-profiles-wrap" class="mt-5 w-full max-w-md" style="display:none;">
+      <div class="bg-white/15 backdrop-blur-sm rounded-3xl p-4">
+       <h3 class="text-white font-bold text-lg text-center mb-3">Welcome back!</h3>
+       <p class="text-yellow-100 text-sm text-center mb-3">Tap your name to open your saved dinosaur.</p>
+       <div id="saved-profiles-list" class="flex flex-col gap-2"></div>
+      </div>
+     </div>
+    </div>
+   </div>
+
+   <div id="screen-home" class="screen bg-jungle">
+    <div class="flex flex-col items-center justify-center h-full w-full p-6 relative" style="min-height:100%;">
+     <div class="absolute top-4 left-4 text-4xl animate-float" style="animation-delay:0.2s;">🌿</div>
+     <div class="absolute top-4 right-4 text-4xl animate-float" style="animation-delay:0.8s;">🌴</div>
+     <div class="absolute bottom-8 left-8 text-3xl animate-float" style="animation-delay:1.2s;">🦕</div>
+     <div class="absolute bottom-8 right-8 text-3xl animate-float" style="animation-delay:0.5s;">🦖</div>
+     <div class="absolute top-1/4 left-6 text-2xl opacity-60">🌺</div>
+     <div class="absolute top-1/3 right-6 text-2xl opacity-60">🪨</div>
+     <div id="home-avatar" class="animate-bounce-in mb-3"></div>
+     <h1 id="home-title" class="text-4xl md:text-5xl font-extrabold text-white text-center mb-2" style="text-shadow: 3px 3px 0 #3A6B2F, 0 6px 20px rgba(0,0,0,0.3);">Dino Maths Adventure</h1>
+     <p id="home-welcome" class="text-xl md:text-2xl font-semibold text-yellow-100 text-center mb-8" style="text-shadow: 1px 1px 0 rgba(0,0,0,0.3);">Ready for a dino adventure?</p>
+     <button onclick="navigateTo('choose-game')" class="dino-btn bg-gradient-to-b from-yellow-400 to-orange-500 text-white text-2xl md:text-3xl font-bold px-12 py-5 mb-5 flex items-center gap-3 animate-slide-up" style="animation-delay:0.2s;"><span class="text-3xl">🎮</span> PLAY!</button>
+     <div class="flex gap-4 flex-wrap justify-center animate-slide-up" style="animation-delay:0.4s;">
+      <button onclick="navigateTo('profile')" class="dino-btn bg-gradient-to-b from-purple-400 to-purple-600 text-white text-lg font-bold px-6 py-3 flex items-center gap-2"><span class="text-2xl">🦕</span> My Dino</button>
+      <button onclick="openMainMap()" class="dino-btn bg-gradient-to-b from-pink-400 to-pink-600 text-white text-lg font-bold px-6 py-3 flex items-center gap-2"><span class="text-2xl">🗺️</span> Map</button>
+      <button onclick="navigateTo('leaderboard')" class="dino-btn bg-gradient-to-b from-red-400 to-red-600 text-white text-lg font-bold px-6 py-3 flex items-center gap-2"><span class="text-2xl">🏆</span> Leaderboard</button>
+     </div>
+     <button onclick="navigateTo('settings')" class="mt-4 bg-white/20 rounded-full p-3 text-white hover:bg-white/30 transition" aria-label="Settings"><span class="text-2xl">⚙️</span></button>
+    </div>
+   </div>
+
+   <div id="screen-skills-test" class="screen bg-jungle">
+    <div class="flex flex-col h-full w-full items-center justify-center p-4" style="min-height:100%;">
+     <div class="animate-bounce-in mb-4">
+      <div class="text-6xl mb-2">🧪</div>
+      <h2 class="text-3xl font-bold text-white text-center" style="text-shadow: 2px 2px 0 rgba(0,0,0,0.3);">Dino Skills Test!</h2>
+     </div>
+     <p class="text-lg text-yellow-100 text-center mb-6 max-w-md">Answer a few quick questions so we know your level!</p>
+     <div class="bg-white/20 rounded-3xl p-6 max-w-md w-full mb-4 text-center">
+      <p id="test-question" class="text-2xl font-bold text-white mb-4">2 + 3 = ?</p>
+      <div class="flex flex-wrap gap-3 justify-center" id="test-options"></div>
+     </div>
+     <p id="test-progress" class="text-white font-bold text-lg">Question 1 of 4</p>
+    </div>
+   </div>
+
+   <div id="screen-settings" class="screen bg-night">
+    <div class="flex flex-col h-full w-full" style="min-height:100%;">
+     <header class="flex items-center justify-between p-4 bg-gray-900/40">
+      <button onclick="navigateTo('home')" class="dino-btn bg-white/90 text-gray-700 px-4 py-2 text-lg font-bold flex items-center gap-1"><span>🏠</span> Home</button>
+      <h2 class="text-2xl font-bold text-white">Settings</h2>
+      <div class="w-20"></div>
+     </header>
+     <div class="flex-1 overflow-y-auto p-4">
+      <div class="max-w-md mx-auto space-y-4">
+       <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-5">
+        <label class="flex items-center gap-3 cursor-pointer">
+         <input type="checkbox" id="voice-toggle" checked onchange="toggleVoice(this.checked)" class="w-6 h-6">
+         <span class="text-white font-bold text-lg flex items-center gap-2">🔊 Voice On</span>
+        </label>
+        <p class="text-white/70 text-sm mt-2">Turn sound on or off</p>
+       </div>
+       <button onclick="navigateTo('choose-game')" class="dino-btn bg-gradient-to-b from-green-400 to-green-600 text-white text-xl font-bold px-8 py-3 w-full">Continue to Games! →</button>
+      </div>
+     </div>
+    </div>
+   </div>
+
+   <div id="screen-choose-game" class="screen bg-jungle">
+    <div class="flex flex-col h-full w-full" style="min-height:100%;">
+     <header class="flex items-center justify-between p-4 bg-green-800/40">
+      <button onclick="navigateTo('home')" class="dino-btn bg-white/90 text-green-700 px-4 py-2 text-lg font-bold flex items-center gap-1"><span>🏠</span> Home</button>
+      <h2 class="text-2xl md:text-3xl font-bold text-white" style="text-shadow: 2px 2px 0 rgba(0,0,0,0.3);">Choose a Game!</h2>
+      <button onclick="speakText('Choose a game to play! Tap any game to start.')" class="bg-white/30 rounded-full p-2 text-white" aria-label="Read aloud">🔊</button>
+     </header>
+     <div class="flex-1 overflow-y-auto p-4">
+      <div class="flex justify-center gap-3 mb-4 flex-wrap">
+       <button onclick="setGameFilter('all')" class="dino-btn bg-gradient-to-b from-yellow-400 to-yellow-500 text-white font-bold px-5 py-2 text-base" id="filter-all">🌟 All Games</button>
+       <button onclick="setGameFilter('addition')" class="dino-btn bg-gradient-to-b from-green-400 to-green-600 text-white font-bold px-5 py-2 text-base" id="filter-addition">➕ Addition</button>
+       <button onclick="setGameFilter('partition')" class="dino-btn bg-gradient-to-b from-blue-400 to-blue-600 text-white font-bold px-5 py-2 text-base" id="filter-partition">🧩 Partitioning</button>
+      </div>
+      <div id="choose-game-dino-banner" class="max-w-4xl mx-auto mb-5"></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-6xl mx-auto pb-6" id="game-cards"></div>
+     </div>
+    </div>
+   </div>
+
+   <div id="screen-addition-game" class="screen bg-jungle">
+    <div class="flex flex-col h-full w-full" style="min-height:100%;">
+     <header class="flex items-center justify-between p-3 bg-green-800/40">
+      <button onclick="navigateTo('choose-game')" class="dino-btn bg-white/90 text-green-700 px-4 py-2 text-lg font-bold flex items-center gap-1"><span>←</span> Back</button>
+      <div class="flex flex-col items-center gap-1">
+       <div class="flex items-center gap-3"><span class="text-sm text-yellow-300 font-bold">Level <span id="add-level-display">1</span></span> <span class="text-xl text-yellow-300">⭐</span> <span id="add-score" class="text-xl font-bold text-white">0</span> <span class="text-white font-bold">/</span> <span id="add-total" class="text-xl font-bold text-white">5</span></div>
+      </div>
+      <div class="flex gap-2">
+       <button onclick="showHint()" class="bg-yellow-400/80 rounded-full p-2 text-white" aria-label="Hint">💡</button>
+       <button onclick="speakCurrentQuestion()" class="bg-white/30 rounded-full p-2 text-white" aria-label="Read aloud">🔊</button>
+      </div>
+     </header>
+     <div class="px-4 py-2"><div class="bg-white/30 rounded-full h-5 overflow-hidden"><div id="add-progress-bar" class="bg-gradient-to-r from-yellow-400 to-orange-500 h-full rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+     <div class="flex-1 overflow-y-auto p-4 flex flex-col items-center" id="addition-game-area"></div>
+    </div>
+   </div>
+
+   <div id="screen-partition-game" class="screen bg-ocean">
+    <div class="flex flex-col h-full w-full" style="min-height:100%;">
+     <header class="flex items-center justify-between p-3 bg-blue-800/40">
+      <button onclick="navigateTo('choose-game')" class="dino-btn bg-white/90 text-blue-700 px-4 py-2 text-lg font-bold flex items-center gap-1"><span>←</span> Back</button>
+      <div class="flex flex-col items-center gap-1">
+       <div class="flex items-center gap-3"><span class="text-sm text-cyan-300 font-bold">Level <span id="part-level-display">1</span></span> <span class="text-xl text-yellow-300">⭐</span> <span id="part-score" class="text-xl font-bold text-white">0</span> <span class="text-white font-bold">/</span> <span id="part-total" class="text-xl font-bold text-white">5</span></div>
+      </div>
+      <div class="flex gap-2">
+       <button onclick="showHint()" class="bg-yellow-400/80 rounded-full p-2 text-white" aria-label="Hint">💡</button>
+       <button onclick="speakCurrentQuestion()" class="bg-white/30 rounded-full p-2 text-white" aria-label="Read aloud">🔊</button>
+      </div>
+     </header>
+     <div class="px-4 py-2"><div class="bg-white/30 rounded-full h-5 overflow-hidden"><div id="part-progress-bar" class="bg-gradient-to-r from-cyan-400 to-blue-500 h-full rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+     <div class="flex-1 overflow-y-auto p-4 flex flex-col items-center" id="partition-game-area"></div>
+    </div>
+   </div>
+
+   
+   <div id="screen-map" class="screen bg-volcano">
+    <div class="flex flex-col h-full w-full" style="min-height:100%;">
+     <header class="flex items-center justify-between p-4 bg-red-900/40">
+      <button onclick="navigateTo('home')" class="dino-btn bg-white/90 text-red-700 px-4 py-2 text-lg font-bold flex items-center gap-1"><span>🏠</span> Home</button>
+      <h2 id="map-title" class="text-2xl md:text-3xl font-bold text-white" style="text-shadow: 2px 2px 0 rgba(0,0,0,0.3);">🗺️ Dino Adventure Map</h2>
+      <button onclick="speakText('Here is your dinosaur map. You move ahead after each game, and perfect scores level you up!')" class="bg-white/30 rounded-full p-2 text-white" aria-label="Read aloud">🔊</button>
+     </header>
+     <div class="flex-1 overflow-y-auto p-4">
+      <div id="map-summary-stats" class="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-4xl mx-auto mb-6">
+       <div class="bg-white/20 backdrop-blur-sm rounded-2xl p-4 text-center"><div class="text-4xl mb-1">⭐</div><div id="map-total-stars" class="text-3xl font-bold text-yellow-300">0</div><div class="text-white/80 text-sm font-medium">Stars</div></div>
+       <div class="bg-white/20 backdrop-blur-sm rounded-2xl p-4 text-center"><div class="text-4xl mb-1">🧭</div><div id="map-current-level" class="text-3xl font-bold text-yellow-300">1</div><div class="text-white/80 text-sm font-medium">Current Level</div></div>
+       <div class="bg-white/20 backdrop-blur-sm rounded-2xl p-4 text-center"><div class="text-4xl mb-1">🎮</div><div id="map-games-played" class="text-3xl font-bold text-yellow-300">0</div><div class="text-white/80 text-sm font-medium">Games Played</div></div>
+      </div>
+      <div id="map-overview-section" class="bg-white/15 backdrop-blur-sm rounded-3xl p-5 max-w-5xl mx-auto mb-6">
+       <h3 class="text-xl font-bold text-white mb-4 text-center">Progress in Every Game</h3>
+       <div id="map-overview-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </div>
+      <div id="map-path-section" class="bg-white/15 backdrop-blur-sm rounded-3xl p-5 max-w-4xl mx-auto mb-6">
+       <h3 class="text-xl font-bold text-white mb-2 text-center">Your Path Through Dino Valley</h3>
+       <p id="map-status-text" class="text-yellow-100 text-center mb-4">Complete a game to move to the next stop!</p>
+       <div class="progress-path" id="map-path"></div>
+      </div>
+      <div id="map-next-section" class="bg-white/15 backdrop-blur-sm rounded-3xl p-5 max-w-3xl mx-auto text-center">
+       <div id="map-next-badge" class="text-6xl mb-3">🦖</div>
+       <h3 class="text-2xl font-bold text-white mb-2">Next Stop</h3>
+       <p id="map-next-text" class="text-yellow-100 text-lg mb-4">Play a game to continue your adventure.</p>
+       <div class="flex gap-3 justify-center flex-wrap">
+        <button id="map-primary-btn" onclick="navigateTo('choose-game')" class="dino-btn bg-gradient-to-b from-yellow-400 to-orange-500 text-white text-xl font-bold px-8 py-3">Choose a Game ▶</button>
+        <button id="map-secondary-btn" onclick="navigateTo('leaderboard')" class="dino-btn bg-gradient-to-b from-red-400 to-red-600 text-white text-xl font-bold px-8 py-3">See Leaderboard 🏆</button>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+   </div>
+
+   <div id="screen-profile" class="screen bg-night">
+    <div class="flex flex-col h-full w-full" style="min-height:100%;">
+     <header class="flex items-center justify-between p-4 bg-gray-900/40">
+      <button onclick="navigateTo('home')" class="dino-btn bg-white/90 text-gray-700 px-4 py-2 text-lg font-bold flex items-center gap-1"><span>🏠</span> Home</button>
+      <h2 class="text-2xl md:text-3xl font-bold text-white" style="text-shadow: 2px 2px 0 rgba(0,0,0,0.3);">My Dino!</h2>
+      <button onclick="speakText('Choose your dinosaur friend!')" class="bg-white/30 rounded-full p-2 text-white" aria-label="Read aloud">🔊</button>
+     </header>
+     <div class="flex-1 overflow-y-auto p-4 flex flex-col items-center">
+      <div class="bg-white/10 backdrop-blur-sm rounded-3xl p-8 mb-6 text-center animate-bounce-in">
+       <div id="current-avatar" class="text-8xl mb-4 animate-float">🦕</div>
+       <div id="avatar-name" class="text-2xl font-bold text-white mb-1">Dippy</div>
+       <div class="text-green-300 font-medium">Level <span id="avatar-level">1</span> Explorer</div>
+      </div>
+      <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-4 mb-6 w-full max-w-md">
+       <label for="dino-name-input" class="text-white font-bold text-lg mb-2 block">Name your dino:</label>
+       <div class="flex gap-2">
+        <input id="dino-name-input" type="text" value="Dippy" maxlength="12" class="flex-1 rounded-xl px-4 py-3 text-xl font-bold text-green-800 border-4 border-green-400 focus:border-yellow-400 outline-none">
+        <button onclick="saveDinoName()" class="dino-btn bg-gradient-to-b from-green-400 to-green-600 text-white font-bold px-5 py-2">✓</button>
+       </div>
+      </div>
+      <div class="bg-white/15 backdrop-blur-sm rounded-3xl p-5 w-full max-w-lg">
+       <h3 class="text-xl font-bold text-white mb-4 text-center">Choose Your Dino!</h3>
+       <div class="grid grid-cols-4 gap-4" id="avatar-grid"></div>
+      </div>
+      <div id="avatar-colour-panel" class="bg-white/15 backdrop-blur-sm rounded-3xl p-5 w-full max-w-lg mt-5">
+       <h3 class="text-xl font-bold text-white mb-3 text-center">Dino Colours</h3>
+       <p id="avatar-colour-note" class="text-yellow-100 text-center text-sm mb-4">Collect 245 stars to unlock dinosaur colours.</p>
+       <div class="grid grid-cols-3 gap-3" id="avatar-colour-grid"></div>
+      </div>
+     </div>
+    </div>
+   </div>
+
+   <div id="screen-leaderboard" class="screen bg-volcano">
+    <div class="flex flex-col h-full w-full" style="min-height:100%;">
+     <header class="flex items-center justify-between p-4 bg-red-900/40">
+      <button onclick="navigateTo('home')" class="dino-btn bg-white/90 text-red-700 px-4 py-2 text-lg font-bold flex items-center gap-1"><span>🏠</span> Home</button>
+      <h2 class="text-2xl md:text-3xl font-bold text-white" style="text-shadow: 2px 2px 0 rgba(0,0,0,0.3);">🏆 Leaderboard</h2>
+      <button onclick="speakText('Here is the class leaderboard showing all students and their stars!')" class="bg-white/30 rounded-full p-2 text-white" aria-label="Read aloud">🔊</button>
+     </header>
+     <div class="flex-1 overflow-y-auto p-4">
+      <div class="max-w-2xl mx-auto">
+       <div class="bg-white/20 backdrop-blur-sm rounded-3xl p-5 mb-6 border-2 border-yellow-300">
+        <h3 class="text-xl font-bold text-white mb-3 text-center">👤 Your Position</h3>
+        <div class="bg-white/10 rounded-2xl p-4 text-center">
+         <div class="flex items-center justify-between mb-2"><span id="lb-your-name" class="text-lg font-bold text-white">Loading...</span> <span id="lb-your-rank" class="text-3xl font-bold text-yellow-300">#1</span></div>
+         <div class="text-4xl mb-2">⭐⭐⭐⭐⭐</div>
+         <span id="lb-your-stars" class="text-2xl font-bold text-yellow-300">15 Stars</span>
+        </div>
+       </div>
+       <div class="bg-white/15 backdrop-blur-sm rounded-3xl p-5">
+        <h3 class="text-xl font-bold text-white mb-4 text-center">📊 Class Rankings</h3>
+        <div class="space-y-2" id="leaderboard-list"></div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+
+   <div id="screen-teacher" class="screen" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+    <div class="flex flex-col h-full w-full" style="min-height:100%;">
+     <div id="teacher-login-overlay" class="modal-overlay" style="display:flex;">
+      <div class="bg-white rounded-3xl p-8 text-center max-w-sm mx-4 animate-bounce-in">
+       <div class="text-5xl mb-4">👩‍🏫</div>
+       <h2 class="text-3xl font-bold text-gray-800 mb-2">Teacher Access</h2>
+       <p class="text-gray-600 mb-6">Enter the password to access the dashboard.</p>
+       <input id="teacher-password-input" type="password" placeholder="Enter password..." class="w-full rounded-xl px-4 py-3 border-2 border-gray-300 focus:border-blue-500 outline-none mb-4 text-lg" onkeypress="if(event.key==='Enter') verifyTeacherPassword()">
+       <div id="teacher-password-error" class="text-red-600 font-bold mb-3" style="display:none;">❌ Incorrect password</div>
+       <button onclick="verifyTeacherPassword()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition mb-2">Enter Dashboard</button>
+       <button onclick="navigateTo('home')" class="w-full bg-gray-300 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-400 transition">Cancel</button>
+      </div>
+     </div>
+     <header class="flex items-center justify-between p-4 bg-white shadow-md">
+      <button onclick="navigateTo('home')" class="dino-btn bg-gradient-to-b from-gray-100 to-gray-200 text-gray-700 px-4 py-2 text-lg font-bold flex items-center gap-1" style="border-color:#ddd;"><span>🏠</span> Home</button>
+      <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">👩‍🏫 Teacher Dashboard</h2>
+      <div class="w-20"></div>
+     </header>
+     <div class="flex-1 overflow-y-auto p-4">
+      <div class="max-w-4xl mx-auto space-y-4">
+       <div class="bg-white rounded-2xl p-5 shadow-lg border border-gray-100">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-4">
+         <div>
+          <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">🏆 Class Leaderboard</h3>
+          <p class="text-sm text-gray-500 mt-1">See who is leading and who needs support.</p>
+         </div>
+         <div>
+          <label class="block text-gray-600 font-medium mb-2" for="teacher-class-filter">Class</label>
+          <select id="teacher-class-filter" class="w-full rounded-xl border-2 border-gray-200 px-4 py-3 text-lg font-medium focus:border-blue-400 outline-none" onchange="renderTeacher()"></select>
+         </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5" id="teacher-summary-cards"></div>
+        <div class="overflow-x-auto">
+         <table class="w-full text-left">
+          <thead>
+           <tr class="text-gray-500 text-sm border-b-2 border-gray-100">
+            <th class="pb-3 pr-4">Student</th>
+            <th class="pb-3 pr-4">Level</th>
+            <th class="pb-3 pr-4">Stars</th>
+            <th class="pb-3 pr-4">Accuracy</th>
+            <th class="pb-3 pr-4">Needs Help With</th><th class="pb-3 text-right">Remove</th>
+           </tr>
+          </thead>
+          <tbody id="student-table-body"></tbody>
+         </table>
+        </div>
+       </div>
+       <div class="bg-white rounded-2xl p-5 shadow-lg border border-gray-100">
+        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">🩺 Who Needs Help?</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="teacher-needs-help-list"></div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+
+   <div id="celebration-overlay" class="modal-overlay" style="display:none;">
+    <div class="bg-white rounded-3xl p-8 text-center max-w-sm mx-4 animate-bounce-in">
+     <div id="celeb-icon" class="text-7xl mb-4 animate-celebrate">🌟</div>
+     <h2 id="celeb-title" class="text-3xl font-bold text-green-700 mb-2">Amazing!</h2>
+     <p id="celeb-message" class="text-lg text-gray-600 mb-2">You earned a star!</p>
+     <div id="celeb-reward" class="text-4xl mb-4">⭐</div>
+     <button id="celeb-btn" onclick="closeCelebration()" class="dino-btn bg-gradient-to-b from-green-400 to-green-600 text-white text-xl font-bold px-8 py-3">Keep Going! 🦖</button>
+    </div>
+   </div>
+
+   <div id="hint-overlay" class="modal-overlay" style="display:none;">
+    <div class="bg-white rounded-3xl p-6 text-center max-w-sm mx-4 animate-bounce-in">
+     <div class="text-5xl mb-3">💡</div>
+     <p id="hint-text" class="text-xl font-medium text-gray-700 mb-4">Try counting the eggs one by one!</p>
+     <button onclick="closeHint()" class="dino-btn bg-gradient-to-b from-yellow-400 to-yellow-500 text-white text-lg font-bold px-6 py-2">Got it!</button>
+    </div>
+   </div>
+  </div>
+
+  <script>
+
+const state = {
+  currentScreen: 'student-name',
+  studentName: '',
+  studentClass: '',
+  gameFilter: 'all',
+  score: { addition: 0, partition: 0 },
+  totalQuestions: 5,
+  currentQuestion: 0,
+  stars: 0,
+  level: 1,
+  gameLevels: {},
+  mapStage: 1,
+  maxMapStages: 12,
+  avatar: '🦕',
+  avatarName: 'Dippy',
+  avatarColor: 'forest',
+  difficulty: 'medium',
+  focus: 'both',
+  currentGameType: null,
+  selectedMapGame: null,
+  selectedMapType: null,
+  currentAnswer: null,
+  questionData: null,
+  voiceEnabled: true,
+  skillLevel: 'medium',
+  testQuestion: 0,
+  testScore: 0,
+  questionQueue: [],
+  questionsAnswered: 0,
+  gamesCompleted: 0,
+  studentId: null,
+  allStudents: [],
+  hasCompletedSkillsTest: false,
+  additionAttempts: 0,
+  additionCorrectTotal: 0,
+  partitionAttempts: 0,
+  partitionCorrectTotal: 0,
+  incorrectAddition: 0,
+  incorrectPartition: 0,
+  lastCompletedGame: '',
+  sessionWrong: 0
+};
+
+const allAvatars = [
+  { emoji: '🦕', name: 'Dippy', unlockStars: 0 },
+  { emoji: '🦖', name: 'Rex', unlockStars: 20 },
+  { emoji: '🐊', name: 'Snappy', unlockStars: 45 },
+  { emoji: '🐢', name: 'Shelly', unlockStars: 75 },
+  { emoji: '🐉', name: 'Blaze', unlockStars: 110 },
+  { emoji: '🐸', name: 'Hoppy', unlockStars: 150 },
+  { emoji: '🦎', name: 'Zippy', unlockStars: 195 },
+  { emoji: '🐍', name: 'Slinky', unlockStars: 245 }
+];
+
+const avatarColours = [
+  { id: 'forest', name: 'Forest', unlockStars: 245, gradient: 'linear-gradient(135deg, #55c57a 0%, #2d6a4f 100%)' },
+  { id: 'sunset', name: 'Sunset', unlockStars: 245, gradient: 'linear-gradient(135deg, #ff9966 0%, #ff5e62 100%)' },
+  { id: 'ocean', name: 'Ocean', unlockStars: 245, gradient: 'linear-gradient(135deg, #74b9ff 0%, #0984e3 100%)' },
+  { id: 'lavender', name: 'Lavender', unlockStars: 245, gradient: 'linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%)' },
+  { id: 'gold', name: 'Gold', unlockStars: 245, gradient: 'linear-gradient(135deg, #FFD700 0%, #F39C12 100%)' },
+  { id: 'berry', name: 'Berry', unlockStars: 245, gradient: 'linear-gradient(135deg, #fd79a8 0%, #e84393 100%)' }
+];
+
+const eggPalette = {
+  red: 'background: linear-gradient(135deg, #FF6B6B 0%, #FF4757 100%); border-color: #E63946;',
+  yellow: 'background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); border-color: #DAA520;',
+  green: 'background: linear-gradient(135deg, #55c57a 0%, #4A9B6E 100%); border-color: #2D6A4F;'
+};
+
+const games = [
+  { id: 'ten-frame', name: 'Egg Ten Frame', icon: '🥚', type: 'addition', desc: 'Fill the frame!', color: 'from-green-400 to-green-600' },
+  { id: 'feed-dino', name: 'Feed the Dino', icon: '🦖', type: 'addition', desc: 'Find the total!', color: 'from-red-400 to-red-600' },
+  { id: 'volcano-pop', name: 'Volcano Pop', icon: '🌋', type: 'addition', desc: 'Pop the answer!', color: 'from-orange-400 to-orange-600' },
+  { id: 'jungle-jump', name: 'Jungle Jump', icon: '🌿', type: 'addition', desc: 'Jump the path!', color: 'from-lime-400 to-lime-600' },
+  { id: 'dino-dice', name: 'Dino Dice', icon: '🎲', type: 'addition', desc: 'Roll and add!', color: 'from-yellow-400 to-yellow-600' },
+  { id: 'part-whole', name: 'Dino Nests', icon: '🪹', type: 'partition', desc: 'Split the eggs!', color: 'from-blue-400 to-blue-600' },
+  { id: 'missing-part', name: 'Egg Puzzle', icon: '🔍', type: 'partition', desc: 'Find the missing part!', color: 'from-purple-400 to-purple-600' },
+  { id: 'build-number', name: 'Build a Number', icon: '🧱', type: 'partition', desc: 'Make it two ways!', color: 'from-cyan-400 to-cyan-600' },
+  { id: 'match-ways', name: 'Match & Make', icon: '🎯', type: 'partition', desc: 'Same number, new ways!', color: 'from-indigo-400 to-indigo-600' }
+];
+
+const sampleStudents = [];
+
+const dataHandler = {
+  onDataChanged(data) {
+    state.allStudents = data;
+  }
+};
+
+
+async function initializeDataSDK() {
+  if (!window.dataSdk) return;
+  const result = await window.dataSdk.init(dataHandler);
+  if (!result.isOk) {
+    console.error('Data SDK init failed');
+  }
+}
+
+function getProfileKey(name, className) {
+  return `${(name || '').trim().toLowerCase()}__${className || ''}`;
+}
+
+function getStoredProfiles() {
+  try {
+    const raw = localStorage.getItem('dinoMathProfiles');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error('Could not read saved profiles', error);
+    return [];
+  }
+}
+
+function saveStoredProfiles(profiles) {
+  localStorage.setItem('dinoMathProfiles', JSON.stringify(profiles));
+}
+
+function getDeletedProfileKeys() {
+  try {
+    const raw = localStorage.getItem('dinoMathDeletedProfiles');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveDeletedProfileKeys(keys) {
+  localStorage.setItem('dinoMathDeletedProfiles', JSON.stringify(keys));
+}
+
+function markProfileDeleted(name, className) {
+  const key = getProfileKey(name, className);
+  const deleted = new Set(getDeletedProfileKeys());
+  deleted.add(key);
+  saveDeletedProfileKeys(Array.from(deleted));
+}
+
+function unmarkProfileDeleted(name, className) {
+  const key = getProfileKey(name, className);
+  const deleted = getDeletedProfileKeys().filter(item => item !== key);
+  saveDeletedProfileKeys(deleted);
+}
+
+function createDefaultGameLevels(startLevel = 1) {
+  const levels = {};
+  games.forEach(game => {
+    levels[game.id] = Math.max(1, startLevel);
+  });
+  return levels;
+}
+
+function normaliseGameLevels(savedLevels = {}, fallbackLevel = 1) {
+  let parsedLevels = savedLevels;
+  if (typeof parsedLevels === 'string') {
+    try {
+      parsedLevels = JSON.parse(parsedLevels);
+    } catch (error) {
+      parsedLevels = {};
+    }
+  }
+  const levels = createDefaultGameLevels(fallbackLevel);
+  if (parsedLevels && typeof parsedLevels === 'object') {
+    games.forEach(game => {
+      const value = Number(parsedLevels[game.id]);
+      if (Number.isFinite(value) && value > 0) levels[game.id] = value;
+    });
+  }
+  return levels;
+}
+
+function syncOverallLevel() {
+  const values = Object.values(state.gameLevels || {});
+  state.level = values.length ? Math.max(...values) : 1;
+  return state.level;
+}
+
+function getGameLevel(gameId) {
+  return (state.gameLevels && state.gameLevels[gameId]) ? state.gameLevels[gameId] : (state.level || 1);
+}
+
+function getCurrentGameLevel() {
+  return getGameLevel(state.currentGameType);
+}
+
+function setStartingGameLevels(startLevel) {
+  state.gameLevels = createDefaultGameLevels(startLevel);
+  state.level = startLevel;
+}
+
+function shuffleArray(items) {
+  return [...items].sort(() => Math.random() - 0.5);
+}
+
+function getAllPlayers() {
+  const localProfiles = getStoredProfiles();
+  const deletedKeys = new Set(getDeletedProfileKeys());
+  const merged = new Map();
+
+  localProfiles.forEach(profile => {
+    const key = getProfileKey(profile.student_name, profile.student_class);
+    if (!deletedKeys.has(key)) merged.set(key, { ...profile, source: 'local' });
+  });
+
+  (state.allStudents || []).forEach(profile => {
+    const key = getProfileKey(profile.student_name, profile.student_class);
+    if (deletedKeys.has(key)) return;
+    const existing = merged.get(key) || {};
+    merged.set(key, { ...existing, ...profile, source: 'remote' });
+  });
+
+  return Array.from(merged.values());
+}
+
+function resetStudentProgressForNewProfile() {
+  state.stars = 0;
+  state.level = 1;
+  state.gameLevels = createDefaultGameLevels(1);
+  state.mapStage = 1;
+  state.avatar = '🦕';
+  state.avatarName = 'Dippy';
+  state.avatarColor = 'forest';
+  state.gamesCompleted = 0;
+  state.hasCompletedSkillsTest = false;
+  state.additionAttempts = 0;
+  state.additionCorrectTotal = 0;
+  state.partitionAttempts = 0;
+  state.partitionCorrectTotal = 0;
+  state.incorrectAddition = 0;
+  state.incorrectPartition = 0;
+  state.lastCompletedGame = '';
+}
+
+
+function applyStudentRecord(record) {
+  state.studentId = record.__backendId || null;
+  state.stars = record.stars || 0;
+  state.avatar = record.avatar || '🦕';
+  state.avatarName = record.avatar_name || 'Dippy';
+  state.avatarColor = record.avatar_color || 'forest';
+  state.gamesCompleted = record.games_completed || 0;
+  state.hasCompletedSkillsTest = Boolean(record.has_completed_skills_test);
+  state.additionAttempts = record.addition_attempts || 0;
+  state.additionCorrectTotal = record.addition_correct_total || 0;
+  state.partitionAttempts = record.partition_attempts || 0;
+  state.partitionCorrectTotal = record.partition_correct_total || 0;
+  state.incorrectAddition = record.incorrect_addition || 0;
+  state.incorrectPartition = record.incorrect_partition || 0;
+  state.lastCompletedGame = record.last_completed_game || '';
+  state.gameLevels = normaliseGameLevels(record.game_levels, record.level || 1);
+  syncOverallLevel();
+  state.mapStage = record.map_stage || state.level || 1;
+  if (!state.studentName) state.studentName = record.student_name || '';
+  if (!state.studentClass) state.studentClass = record.student_class || '';
+}
+
+
+
+function buildStudentRecord() {
+  syncOverallLevel();
+  return {
+    student_name: state.studentName,
+    student_class: state.studentClass,
+    avatar: state.avatar,
+    avatar_name: state.avatarName,
+    avatar_color: state.avatarColor,
+    stars: state.stars,
+    level: state.level,
+    game_levels: state.gameLevels,
+    map_stage: state.mapStage,
+    games_completed: state.gamesCompleted,
+    has_completed_skills_test: state.hasCompletedSkillsTest,
+    addition_attempts: state.additionAttempts,
+    addition_correct_total: state.additionCorrectTotal,
+    partition_attempts: state.partitionAttempts,
+    partition_correct_total: state.partitionCorrectTotal,
+    incorrect_addition: state.incorrectAddition,
+    incorrect_partition: state.incorrectPartition,
+    last_completed_game: state.lastCompletedGame
+  };
+}
+
+
+function saveLocalProfile() {
+  if (!state.studentName || !state.studentClass) return;
+  const profiles = getStoredProfiles();
+  const key = getProfileKey(state.studentName, state.studentClass);
+  const record = buildStudentRecord();
+  unmarkProfileDeleted(state.studentName, state.studentClass);
+  const idx = profiles.findIndex(p => getProfileKey(p.student_name, p.student_class) === key);
+  if (idx >= 0) profiles[idx] = { ...profiles[idx], ...record };
+  else profiles.push(record);
+  saveStoredProfiles(profiles);
+}
+
+async function loadOrCreateStudentRecord() {
+  if (!state.studentName || !state.studentClass) return false;
+  const existing = getAllPlayers().find(s => getProfileKey(s.student_name, s.student_class) === getProfileKey(state.studentName, state.studentClass));
+
+  if (existing) {
+    applyStudentRecord(existing);
+    saveLocalProfile();
+    renderSavedProfilesList();
+    return true;
+  }
+
+  resetStudentProgressForNewProfile();
+  saveLocalProfile();
+  renderSavedProfilesList();
+
+  if (window.dataSdk) {
+    const result = await window.dataSdk.create(buildStudentRecord());
+    if (result && result.isOk) await new Promise(r => setTimeout(r, 200));
+  }
+
+  return false;
+}
+
+async function saveStudentProgress() {
+  if (!state.studentName || !state.studentClass) return;
+  saveLocalProfile();
+  renderSavedProfilesList();
+
+  if (!window.dataSdk) return;
+
+  const allPlayers = getAllPlayers();
+  const existing = allPlayers.find(s => getProfileKey(s.student_name, s.student_class) === getProfileKey(state.studentName, state.studentClass));
+  const updated = { ...(existing || {}), ...buildStudentRecord() };
+
+  if (existing && existing.__backendId) {
+    updated.__backendId = existing.__backendId;
+    state.studentId = existing.__backendId;
+    const result = await window.dataSdk.update(updated);
+    if (!result.isOk) console.error('Failed to save progress');
+  } else {
+    const result = await window.dataSdk.create(updated);
+    if (!result.isOk) console.error('Failed to create student record');
+  }
+}
+
+function startWithName() {
+  const name = document.getElementById('student-name-input').value.trim();
+  const classInput = document.getElementById('student-class-input').value.trim();
+  if (!name) {
+    showToast('Please enter your name! 🦖', 'error');
+    speakText('Please enter your name so we can start playing!');
+    return;
+  }
+  if (!classInput) {
+    showToast('Please choose your class! 🏫', 'error');
+    speakText('Please select your class so we can track your progress!');
+    return;
+  }
+
+  state.studentName = name;
+  state.studentClass = classInput;
+  unmarkProfileDeleted(name, classInput);
+  localStorage.setItem('lastStudent', name);
+  localStorage.setItem('lastClass', classInput);
+
+  loadOrCreateStudentRecord().then(existing => {
+    renderHome();
+    if (existing && state.hasCompletedSkillsTest) {
+      showToast(`Welcome back, ${name}!`, 'success');
+      speakText(`Welcome back, ${name}! You are on level ${syncOverallLevel()}.`);
+      navigateTo('home');
+    } else {
+      showToast(`Hi ${name}! Let's find your starting level.`, 'info');
+      speakText(`Welcome, ${name}! Let's find your starting level first!`);
+      startSkillsTest();
+    }
+  });
+}
+
+function renderSavedProfilesList() {
+  const wrap = document.getElementById('saved-profiles-wrap');
+  const list = document.getElementById('saved-profiles-list');
+  if (!wrap || !list) return;
+  const deletedKeys = new Set(getDeletedProfileKeys());
+  const profiles = getStoredProfiles()
+    .filter(profile => !deletedKeys.has(getProfileKey(profile.student_name, profile.student_class)))
+    .sort((a, b) => (b.stars || 0) - (a.stars || 0));
+
+  if (!profiles.length) {
+    wrap.style.display = 'none';
+    list.innerHTML = '';
+    return;
+  }
+
+  wrap.style.display = 'block';
+  list.innerHTML = profiles.map(profile => `
+      <button type="button" onclick='resumeStudentProfile(${JSON.stringify(profile.student_name || '')}, ${JSON.stringify(profile.student_class || '')})' class="dino-btn bg-white/90 text-gray-800 px-4 py-3 flex items-center justify-between gap-3 text-left">
+        <div class="flex items-center gap-3">
+          <span class="text-3xl">${profile.avatar || '🦕'}</span>
+          <div>
+            <div class="font-bold text-base">${profile.student_name || 'Player'}</div>
+            <div class="text-sm text-gray-500">${profile.student_class || ''}</div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-sm font-bold text-green-700">Level ${profile.level || 1}</div>
+          <div class="text-xs text-yellow-600">${profile.stars || 0} ⭐</div>
+        </div>
+      </button>`).join('');
+}
+
+function resumeStudentProfile(name, className) {
+  if (!name || !className) return;
+  document.getElementById('student-name-input').value = name;
+  document.getElementById('student-class-input').value = className;
+  startWithName();
+}
+
+function checkForReturningStudent() {
+  const lastStudent = localStorage.getItem('lastStudent');
+  const lastClass = localStorage.getItem('lastClass');
+  if (lastStudent) {
+    document.getElementById('student-name-input').value = lastStudent;
+    document.getElementById('student-class-input').value = lastClass || '';
+  }
+  renderSavedProfilesList();
+}
+
+
+function navigateTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('screen-' + screenId);
+  if (target) {
+    target.classList.add('active');
+    state.currentScreen = screenId;
+  }
+  if (screenId === 'home') renderHome();
+  if (screenId === 'choose-game') renderGameCards();
+  if (screenId === 'map') renderMap();
+  if (screenId === 'profile') renderProfile();
+  if (screenId === 'leaderboard') renderLeaderboard();
+  if (screenId === 'teacher') showTeacherLogin();
+  updateGlobalLogoutButton(screenId);
+}
+
+function showTeacherLogin() {
+  document.getElementById('teacher-login-overlay').style.display = 'flex';
+  document.getElementById('teacher-password-input').value = '';
+  document.getElementById('teacher-password-error').style.display = 'none';
+  setTimeout(() => document.getElementById('teacher-password-input').focus(), 100);
+}
+
+function verifyTeacherPassword() {
+  const password = document.getElementById('teacher-password-input').value;
+  const correctPassword = 'Teacherdashboard.1';
+  if (password === correctPassword) {
+    document.getElementById('teacher-login-overlay').style.display = 'none';
+    renderTeacher();
+  } else {
+    document.getElementById('teacher-password-error').style.display = 'block';
+    document.getElementById('teacher-password-input').value = '';
+    speakText('Incorrect password. Please try again.');
+  }
+}
+
+
+function logoutStudent() {
+  window.speechSynthesis && window.speechSynthesis.cancel && window.speechSynthesis.cancel();
+  localStorage.removeItem('lastStudent');
+  localStorage.removeItem('lastClass');
+  state.studentName = '';
+  state.studentClass = '';
+  state.studentId = null;
+  state.selectedMapGame = null;
+  state.selectedMapType = null;
+  state.currentGameType = null;
+  document.getElementById('student-name-input').value = '';
+  document.getElementById('student-class-input').value = '';
+  updateGlobalLogoutButton('student-name');
+  navigateTo('student-name');
+  showToast('Logged out.', 'info');
+}
+
+function updateGlobalLogoutButton(screenId = state.currentScreen) {
+  const btn = document.getElementById('global-logout-btn');
+  if (!btn) return;
+  const visibleScreens = ['home', 'choose-game', 'map', 'profile', 'leaderboard', 'settings'];
+  btn.style.display = visibleScreens.includes(screenId) && state.studentName ? 'block' : 'none';
+}
+
+function getAvatarColourData(colourId = state.avatarColor) {
+  return avatarColours.find(option => option.id === colourId) || avatarColours[0];
+}
+
+function getAvatarBadgeHTML(sizeClass = 'w-28 h-28', textClass = 'text-6xl', extraClass = '') {
+  const colour = getAvatarColourData();
+  return `<div class="${sizeClass} rounded-full flex items-center justify-center shadow-xl border-4 border-white/50 ${extraClass}" style="background:${colour.gradient};"><span class="${textClass} drop-shadow-md">${state.avatar || '🦕'}</span></div>`;
+}
+
+function getLevelRangeLabel(level) {
+  const maxNum = Math.max(5, level * 5);
+  return `Numbers 1–${maxNum}`;
+}
+
+function getGameThemeLabel(game) {
+  const isAddition = game.type === 'addition';
+  return isAddition ? 'Addition practice' : 'Partitioning practice';
+}
+
+function getLevelLandmark(level) {
+  const landmarks = ['Egg Marsh', 'Fern Forest', 'Bone Bridge', 'Volcano Pass', 'Stomping Stones', 'Dino Dunes', 'Crystal Cave', 'Sky Nest'];
+  return landmarks[(level - 1) % landmarks.length];
+}
+
+function renderHome() {
+  const title = document.getElementById('home-title');
+  const welcome = document.getElementById('home-welcome');
+  const avatar = document.getElementById('home-avatar');
+  if (title) title.textContent = 'Dino Maths Adventure';
+  if (welcome) {
+    if (state.studentName) {
+      welcome.textContent = `Welcome ${state.studentName}! Explorer Level ${syncOverallLevel()} • ${state.studentClass}`;
+    } else {
+      welcome.textContent = 'Ready for a dino adventure?';
+    }
+  }
+  if (avatar) {
+    avatar.innerHTML = `
+      <div class="flex flex-col items-center gap-3">
+        ${getAvatarBadgeHTML('w-36 h-36', 'text-7xl', 'animate-float')}
+        <div class="bg-white/20 backdrop-blur-sm rounded-full px-5 py-2 text-white font-bold text-lg shadow-md">${state.avatarName || 'My Dino'}</div>
+      </div>`;
+  }
+}
+
+function speakText(text) {
+  if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.85;
+  u.pitch = 1.1;
+  window.speechSynthesis.speak(u);
+}
+
+function speakCurrentQuestion() {
+  if (state.questionData && state.questionData.speakText) speakText(state.questionData.speakText);
+}
+
+function toggleVoice(enabled) {
+  state.voiceEnabled = enabled;
+  showToast(enabled ? 'Voice on! 🔊' : 'Voice off! 🔇', 'info');
+}
+
+function setSkillLevel(level) {
+  state.skillLevel = level;
+  state.difficulty = level;
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+function launchConfetti() {
+  const colors = ['#FFD700','#FF6B6B','#55c57a','#74b9ff','#a29bfe','#fd79a8'];
+  for (let i = 0; i < 30; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti-piece';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    c.style.animationDelay = Math.random() * 0.5 + 's';
+    c.style.animationDuration = (1.5 + Math.random()) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3000);
+  }
+}
+
+function showCelebration(icon, title, message, reward) {
+  document.getElementById('celeb-icon').textContent = icon;
+  document.getElementById('celeb-title').textContent = title;
+  document.getElementById('celeb-message').textContent = message;
+  document.getElementById('celeb-reward').textContent = reward;
+  document.getElementById('celebration-overlay').style.display = 'flex';
+  launchConfetti();
+  speakText(title + '! ' + message);
+}
+
+function closeCelebration() {
+  document.getElementById('celebration-overlay').style.display = 'none';
+}
+
+function showHint() {
+  const hints = [
+    'Try counting the eggs one by one! 🥚',
+    'Use your fingers to help you add! ✋',
+    'Start from the bigger number and count on! 🦕',
+    'Think about how many more you need to make 10! 🔟',
+    'Look at the ten frame to help you count! 📊'
+  ];
+  document.getElementById('hint-text').textContent = hints[Math.floor(Math.random() * hints.length)];
+  document.getElementById('hint-overlay').style.display = 'flex';
+  speakText(document.getElementById('hint-text').textContent);
+}
+
+function closeHint() {
+  document.getElementById('hint-overlay').style.display = 'none';
+}
+
+function renderGameCards() {
+  const container = document.getElementById('game-cards');
+  const banner = document.getElementById('choose-game-dino-banner');
+  container.innerHTML = '';
+  if (banner) {
+    banner.innerHTML = `
+      <div class="bg-white/15 backdrop-blur-sm rounded-3xl p-4 flex items-center justify-between gap-4 flex-wrap">
+        <div class="flex items-center gap-4">
+          ${getAvatarBadgeHTML('w-20 h-20', 'text-4xl')}
+          <div>
+            <div class="text-white font-bold text-xl">Choose a game</div>
+            <div class="text-yellow-100 text-sm">Each game has its own level.</div>
+          </div>
+        </div>
+        <div class="text-white/90 text-sm font-semibold">L1 1-5 • L2 1-10 • L3 1-15 • L4 1-20</div>
+      </div>`;
+  }
+  const filtered = state.gameFilter === 'all' ? games : games.filter(g => g.type === state.gameFilter);
+
+  filtered.forEach((game, i) => {
+    const currentLevel = getGameLevel(game.id);
+    const card = document.createElement('div');
+    card.className = 'animate-slide-up';
+    card.style.animationDelay = (i * 0.08) + 's';
+    card.innerHTML = `
+      <button onclick="openGameMap('${game.id}','${game.type}')"
+        class="dino-btn bg-gradient-to-b ${game.color} text-white w-full p-4 flex flex-col items-start gap-3 min-h-[170px] text-left">
+        <div class="flex items-center justify-between w-full gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-4xl">${game.icon}</span>
+            <div class="text-lg font-bold leading-tight">${game.name}</div>
+          </div>
+          <div class="bg-white/20 rounded-2xl px-3 py-2 text-center min-w-[86px]">
+            <div class="text-xs uppercase tracking-wide opacity-80">Level</div>
+            <div class="text-xl font-extrabold">${currentLevel}</div>
+          </div>
+        </div>
+        <div class="text-sm font-semibold bg-black/15 rounded-2xl px-3 py-2 w-full">${getLevelRangeLabel(currentLevel)}</div>
+        <div class="text-sm font-semibold opacity-95">Tap to open map</div>
+      </button>`;
+    container.appendChild(card);
+  });
+}
+
+function setGameFilter(f) {
+  state.gameFilter = f;
+  renderGameCards();
+}
+
+function openGameMap(gameId, gameType) {
+  state.selectedMapGame = gameId;
+  state.selectedMapType = gameType;
+  navigateTo('map');
+}
+
+function openMainMap() {
+  state.selectedMapGame = null;
+  state.selectedMapType = null;
+  navigateTo('map');
+}
+
+function startSelectedMapGame() {
+  if (state.selectedMapGame && state.selectedMapType) {
+    startGame(state.selectedMapGame, state.selectedMapType);
+  } else {
+    navigateTo('choose-game');
+  }
+}
+
+
+
+function getMaxNum() {
+  const currentLevel = Math.max(getCurrentGameLevel(), 1);
+  return currentLevel * 5;
+}
+
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function generateAdditionQuestion() {
+  const max = getMaxNum();
+  const a = randInt(1, Math.max(1, max - 1));
+  const b = randInt(1, Math.max(1, max - a));
+  return { a, b, answer: a + b, speakText: `What is ${a} plus ${b}?` };
+}
+
+function generateDiceQuestion() {
+  const a = randInt(1, 6);
+  const b = randInt(1, 6);
+  return { a, b, answer: a + b, speakText: `What is ${a} plus ${b}?` };
+}
+
+function generatePartitionQuestion() {
+  const max = getMaxNum();
+  const whole = randInt(3, max);
+  const part1 = randInt(1, whole - 1);
+  const part2 = whole - part1;
+  return { whole, part1, part2, speakText: `Split ${whole} into two parts!` };
+}
+
+function generateOptions(correctAnswer) {
+  const options = [correctAnswer];
+  while (options.length < 4) {
+    let wrong = correctAnswer + randInt(-3, 3);
+    if (wrong < 0) wrong = Math.abs(wrong);
+    if (!options.includes(wrong) && wrong !== correctAnswer) options.push(wrong);
+  }
+  return options.sort(() => Math.random() - 0.5);
+}
+
+function startGame(gameId, gameType) {
+  state.currentGameType = gameId;
+  state.currentQuestion = 0;
+  state.questionsAnswered = 0;
+  state.sessionWrong = 0;
+  state.score[gameType === 'addition' ? 'addition' : 'partition'] = 0;
+  state.questionQueue = [];
+  for (let i = 0; i < state.totalQuestions; i++) {
+    state.questionQueue.push(gameType === 'addition' ? generateAdditionQuestion() : generatePartitionQuestion());
+  }
+  if (gameType === 'addition') {
+    navigateTo('addition-game');
+    updateAddScore();
+    loadAdditionRound(gameId);
+  } else {
+    navigateTo('partition-game');
+    updatePartScore();
+    loadPartitionRound(gameId);
+  }
+}
+
+
+function updateAddScore() {
+  document.getElementById('add-score').textContent = state.score.addition;
+  document.getElementById('add-total').textContent = state.totalQuestions;
+  document.getElementById('add-level-display').textContent = getCurrentGameLevel();
+  document.getElementById('add-progress-bar').style.width = (state.currentQuestion / state.totalQuestions * 100) + '%';
+}
+
+function loadAdditionRound(gameId) {
+  if (state.questionsAnswered >= state.totalQuestions) return finishGame('addition');
+  const q = gameId === 'dino-dice' ? generateDiceQuestion() : state.questionQueue[state.currentQuestion % state.questionQueue.length];
+  state.questionData = q;
+  state.currentAnswer = q.answer;
+  const area = document.getElementById('addition-game-area');
+
+  switch (gameId) {
+    case 'ten-frame': renderTenFrameGame(area, q); break;
+    case 'feed-dino': renderFeedDinoGame(area, q); break;
+    case 'volcano-pop': renderVolcanoPopGame(area, q); break;
+    case 'jungle-jump': renderJungleJumpGame(area, q); break;
+    case 'dino-dice': renderDinoDiceGame(area, q); break;
+    default: renderFeedDinoGame(area, q);
+  }
+  speakCurrentQuestion();
+}
+
+
+function renderTenFrameGame(area, q) {
+  const needed = q.answer;
+  const numFrames = Math.ceil(needed / 10);
+  const trayEggs = [
+    { id: 'red', style: eggPalette.red, label: 'Red egg' },
+    { id: 'yellow', style: eggPalette.yellow, label: 'Yellow egg' },
+    { id: 'green', style: eggPalette.green, label: 'Green egg' }
+  ];
+
+  let frames = '';
+  for (let f = 0; f < numFrames; f++) {
+    frames += `
+      <div class="flex flex-col items-center gap-2">
+        <div class="ten-frame" data-frame="${f}">
+          ${Array(10).fill(0).map((_, i) => `<div class="ten-frame-cell" data-idx="${f * 10 + i}" ondrop="dropEgg(event,${f * 10 + i})" ondragover="event.preventDefault()"></div>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  const eggHTML = trayEggs.map(egg => `
+    <div class="flex items-center gap-2 md:gap-3">
+      <div class="flex flex-col items-center gap-2 min-w-[110px]">
+        <div class="egg" draggable="true" ondragstart="dragEgg(event,'${egg.id}')" id="tray-egg-${egg.id}" style="${egg.style}; width:78px; height:96px; font-size:1.5rem;">🥚</div>
+        <span class="text-white text-base md:text-lg font-bold">${egg.label}</span>
+      </div>
+      <button type="button" onclick="fillNextTenFrame('${egg.id}')" class="dino-btn bg-white/90 text-gray-700 text-lg md:text-xl font-extrabold px-4 py-3 min-w-[74px]">x10</button>
+    </div>
+  `).join('');
+
+  area.innerHTML = `
+    <div class="text-center mb-4 animate-bounce-in">
+      <div class="flex justify-center mb-3">${getAvatarBadgeHTML('w-24 h-24', 'text-5xl')}</div>
+      <p class="text-2xl md:text-3xl font-bold text-white" style="text-shadow:2px 2px 0 rgba(0,0,0,0.3);">
+        <span style="color:#FF6B6B;">${q.a}</span> + <span style="color:#55c57a;">${q.b}</span>
+      </p>
+    </div>
+    <div class="flex gap-4 justify-center mb-5 flex-wrap">${frames}</div>
+    <div class="bg-white/20 rounded-3xl px-6 py-4">
+      <div class="flex gap-6 justify-center items-center flex-wrap">${eggHTML}</div>
+    </div>
+    <button id="tf-check-btn" onclick="checkTenFrame(${needed})" class="dino-btn bg-gradient-to-b from-yellow-400 to-orange-500 text-white text-xl font-bold px-8 py-3 mt-4" style="display:none;">Check! ✓</button>`;
+  setupTouchDrag();
+}
+
+function fillNextTenFrame(colourId) {
+  const style = eggPalette[colourId];
+  if (!style) return;
+  const cells = [...document.querySelectorAll('.ten-frame-cell')];
+  const emptyCells = cells.filter(cell => !cell.classList.contains('filled')).slice(0, 10);
+  emptyCells.forEach(cell => {
+    cell.classList.add('filled');
+    cell.innerHTML = `<div class="egg animate-pop" style="${style}; width:44px; height:52px; font-size:1rem; cursor:pointer;" onclick="removePlacedEgg(this, event)">🥚</div>`;
+  });
+  updateTenFramePlacedUI();
+}
+
+function dragEgg(e, idx) {
+  e.dataTransfer.setData('text/plain', idx);
+}
+
+function updateTenFramePlacedUI() {
+  const placed = document.querySelectorAll('.ten-frame-cell.filled').length;
+  const checkBtn = document.getElementById('tf-check-btn');
+  if (checkBtn) checkBtn.style.display = placed > 0 ? 'inline-flex' : 'none';
+}
+
+function hideSourceEgg(sourceEl) {
+  if (!sourceEl) return;
+  if (sourceEl.id && sourceEl.id.startsWith('manip-')) {
+    sourceEl.style.display = 'none';
+  } else {
+    sourceEl.style.opacity = '1';
+  }
+}
+
+function restoreSourceEgg(originId) {
+  const original = document.getElementById(originId);
+  if (original && originId && originId.startsWith('manip-')) {
+    original.style.display = '';
+    original.style.opacity = '1';
+  }
+}
+
+function createPlacedEggElement(sourceEl, small = true) {
+  const egg = sourceEl.cloneNode(true);
+  egg.classList.add('animate-pop');
+  egg.removeAttribute('draggable');
+  egg.removeAttribute('ondragstart');
+  egg.removeAttribute('id');
+  egg.style.display = 'flex';
+  egg.style.opacity = '1';
+  egg.style.visibility = 'visible';
+  egg.style.flexShrink = '0';
+  egg.style.cursor = 'pointer';
+  egg.style.transform = 'none';
+  if (small) {
+    egg.style.width = '44px';
+    egg.style.height = '52px';
+    egg.style.fontSize = '1rem';
+  }
+  egg.dataset.originId = sourceEl.id;
+  egg.onclick = (event) => removePlacedEgg(egg, event);
+  return egg;
+}
+
+function ensureWorkingPlaceholder() {
+  const zone = document.getElementById('working-area');
+  if (!zone) return;
+  if (!zone.querySelector('.egg')) {
+    zone.innerHTML = '<div class="working-placeholder text-white/50 text-center text-sm">Drop eggs here to work it out</div>';
+  }
+}
+
+function removePlacedEgg(eggEl, event) {
+  if (event) event.stopPropagation();
+  const originId = eggEl.dataset.originId;
+  restoreSourceEgg(originId);
+
+  const parentCell = eggEl.closest('.ten-frame-cell');
+  if (parentCell) {
+    parentCell.classList.remove('filled');
+    parentCell.innerHTML = '';
+    updateTenFramePlacedUI();
+    return;
+  }
+
+  eggEl.remove();
+  ensureWorkingPlaceholder();
+}
+
+function placeEggInWorkingArea(sourceEl) {
+  const zone = document.getElementById('working-area');
+  if (!zone || !sourceEl) return;
+  const placeholder = zone.querySelector('.working-placeholder');
+  if (placeholder) placeholder.remove();
+  hideSourceEgg(sourceEl);
+  zone.appendChild(createPlacedEggElement(sourceEl, false));
+}
+
+function dropEgg(e, cellIdx) {
+  e.preventDefault();
+  const eggId = e.dataTransfer.getData('text/plain');
+  const eggEl = document.getElementById('tray-egg-' + eggId) || document.getElementById('manip-egg-' + eggId);
+  if (!eggEl) return;
+
+  if (cellIdx === -1) {
+    placeEggInWorkingArea(eggEl);
+    return;
+  }
+
+  const cell = document.querySelector(`.ten-frame-cell[data-idx="${cellIdx}"]`);
+  if (!cell || cell.classList.contains('filled')) return;
+
+  hideSourceEgg(eggEl);
+  cell.classList.add('filled');
+  cell.innerHTML = '';
+  cell.appendChild(createPlacedEggElement(eggEl, true));
+  updateTenFramePlacedUI();
+}
+
+function checkTenFrame(needed) {
+  const placed = document.querySelectorAll('.ten-frame-cell.filled').length;
+  if (placed === needed) correctAnswer('addition');
+  else wrongAnswer('addition', needed);
+}
+
+
+function renderFeedDinoGame(area, q) {
+  const options = generateOptions(q.answer);
+  area.innerHTML = `
+    <div class="text-center mb-4 animate-bounce-in">
+      <div class="flex justify-center mb-2">${getAvatarBadgeHTML('w-24 h-24', 'text-5xl', 'animate-wiggle')}</div>
+      <p class="text-2xl md:text-3xl font-bold text-white" style="text-shadow:2px 2px 0 rgba(0,0,0,0.3);">${q.a} + ${q.b}</p>
+      <p class="text-lg text-yellow-100 mt-1">How many leaves should the dino eat? 🌿</p>
+    </div>
+    <div class="bg-white/20 rounded-2xl p-4 flex flex-wrap gap-2 justify-center max-w-xs mx-auto mb-4">
+      <div class="text-center flex-1 min-w-[80px]"><div class="flex gap-1 justify-center mb-1 flex-wrap">${'🌿'.repeat(q.a)}</div><span class="text-white font-bold text-sm block">${q.a}</span></div>
+      <span class="text-white text-2xl font-bold self-center">+</span>
+      <div class="text-center flex-1 min-w-[80px]"><div class="flex gap-1 justify-center mb-1 flex-wrap">${'🌿'.repeat(q.b)}</div><span class="text-white font-bold text-sm block">${q.b}</span></div>
+    </div>
+    <div class="flex flex-wrap gap-3 justify-center mb-4">
+      ${options.map(o => `<button onclick="checkFeedDino(${o},${q.answer})" class="dino-btn bg-gradient-to-b from-green-300 to-green-500 text-white text-2xl font-bold w-20 h-20 flex items-center justify-center">${o}</button>`).join('')}
+    </div>`;
+}
+
+function checkFeedDino(chosen, answer) {
+  chosen === answer ? correctAnswer('addition') : wrongAnswer('addition', answer);
+}
+
+function renderVolcanoPopGame(area, q) {
+  const options = generateOptions(q.answer);
+  area.innerHTML = `
+    <div class="text-center mb-4 animate-bounce-in">
+      <p class="text-2xl md:text-3xl font-bold text-white" style="text-shadow:2px 2px 0 rgba(0,0,0,0.3);">${q.a} + ${q.b} = ?</p>
+      <p class="text-lg text-yellow-100 mt-1">Pop the lava bubble with the answer!</p>
+    </div>
+    <div class="flex flex-wrap gap-5 justify-center mb-4">
+      ${options.map((o, i) => `<button onclick="popVolcano(this,${o},${q.answer})" class="animate-lava rounded-full w-24 h-24 flex items-center justify-center text-3xl font-bold text-white border-4 border-orange-300 shadow-lg" style="background:radial-gradient(circle at 30% 30%, #ff9966, #ff4500);animation-delay:${i * 0.3}s;">${o}</button>`).join('')}
+    </div>
+    <div class="text-6xl text-center animate-lava">🌋</div>`;
+}
+
+function popVolcano(btn, chosen, answer) {
+  btn.style.animation = 'eggCrack 0.5s ease-out forwards';
+  setTimeout(() => {
+    chosen === answer ? correctAnswer('addition') : wrongAnswer('addition', answer);
+  }, 400);
+}
+
+
+function renderJungleJumpGame(area, q) {
+  const max = Math.max(q.answer + 3, 12);
+  const lineWidth = Math.max(720, (max + 1) * 68);
+  area.innerHTML = `
+    <div class="text-center mb-4 animate-bounce-in">
+      <p class="text-2xl md:text-3xl font-bold text-white" style="text-shadow:2px 2px 0 rgba(0,0,0,0.3);"><span style="color:#FF6B6B;">${q.a}</span> + <span style="color:#55c57a;">${q.b}</span> = ?</p>
+      <p class="text-lg text-yellow-100 mt-1">Start at ${q.a}, jump ${q.b} times! 🦕</p>
+    </div>
+    <div class="w-full max-w-6xl mx-auto mb-6 overflow-x-auto pb-3">
+      <div class="number-line mx-auto" style="width:${lineWidth}px; min-width:${lineWidth}px; justify-content:space-between; padding: 0 18px;">
+        ${Array.from({length: max + 1}, (_, i) => `
+          <button onclick="selectJumpPosition(${i})" id="position-${i}" class="flex flex-col items-center gap-2 transition rounded-2xl px-2 py-1" style="background:none;border:none;cursor:pointer;min-width:52px;">
+            <div class="text-2xl font-bold text-white h-8">${i === q.a ? '🦕' : ''}</div>
+            <div class="w-5 h-5 rounded-full ${i === 0 ? 'bg-yellow-400' : i === q.a ? 'bg-orange-400' : 'bg-white/60'}"></div>
+            <span class="text-base font-bold text-white/90">${i}</span>
+          </button>`).join('')}
+      </div>
+    </div>
+    <div id="confirm-position" style="display:none;" class="text-center">
+      <p class="text-lg font-bold text-white mb-2">Is this your answer?</p>
+      <p class="text-white/80 text-sm mb-4">Tap a different number to change it.</p>
+      <div class="flex justify-center">
+        <button onclick="confirmJumpPosition(${q.answer})" class="dino-btn bg-gradient-to-b from-green-400 to-green-600 text-white text-lg font-bold px-6 py-2">Yes! ✓</button>
+      </div>
+    </div>`;
+  window._selectedPosition = null;
+}
+
+function selectJumpPosition(num) {
+  if (window._selectedPosition !== null) document.getElementById(`position-${window._selectedPosition}`).style.border = 'none';
+  window._selectedPosition = num;
+  document.getElementById(`position-${num}`).style.border = '3px solid #FFD700';
+  document.getElementById('confirm-position').style.display = 'block';
+}
+
+function confirmJumpPosition(answer) {
+  if (window._selectedPosition !== null) {
+    window._selectedPosition === answer ? correctAnswer('addition') : wrongAnswer('addition', answer);
+  }
+}
+
+
+function getDiceDots(num) {
+  const faces = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8]
+  };
+  const active = new Set(faces[num] || []);
+  return `<div class="grid grid-cols-3 grid-rows-3 gap-1 p-2 w-full h-full place-items-center">${Array.from({ length: 9 }, (_, i) => `<span class="w-3 h-3 rounded-full ${active.has(i) ? 'bg-black' : 'bg-transparent'}"></span>`).join('')}</div>`;
+}
+
+function renderDinoDiceGame(area, q) {
+  const options = generateOptions(q.answer);
+  area.innerHTML = `
+    <div class="text-center mb-4 animate-bounce-in"><p class="text-lg text-yellow-100">Roll the dino dice and add!</p></div>
+    <div class="flex gap-6 justify-center mb-4">
+      <div class="bg-white rounded-2xl w-24 h-24 flex items-center justify-center shadow-lg border-4 border-green-400">${getDiceDots(q.a)}</div>
+      <div class="text-4xl text-white font-bold self-center">+</div>
+      <div class="bg-white rounded-2xl w-24 h-24 flex items-center justify-center shadow-lg border-4 border-blue-400">${getDiceDots(q.b)}</div>
+    </div>
+    <p class="text-2xl md:text-3xl font-bold text-white mb-4" style="text-shadow:2px 2px 0 rgba(0,0,0,0.3);">${q.a} + ${q.b} = ?</p>
+    <div class="flex flex-wrap gap-3 justify-center">
+      ${options.map(o => `<button onclick="checkDinoDice(${o},${q.answer})" class="dino-btn bg-gradient-to-b from-yellow-300 to-yellow-500 text-yellow-900 text-2xl font-bold w-16 h-16 flex items-center justify-center">${o}</button>`).join('')}
+    </div>`;
+}
+
+function checkDinoDice(chosen, answer) {
+  chosen === answer ? correctAnswer('addition') : wrongAnswer('addition', answer);
+}
+
+
+function updatePartScore() {
+  document.getElementById('part-score').textContent = state.score.partition;
+  document.getElementById('part-total').textContent = state.totalQuestions;
+  document.getElementById('part-level-display').textContent = getCurrentGameLevel();
+  document.getElementById('part-progress-bar').style.width = (state.currentQuestion / state.totalQuestions * 100) + '%';
+}
+
+function loadPartitionRound(gameId) {
+  if (state.questionsAnswered >= state.totalQuestions) return finishGame('partition');
+  const q = state.questionQueue[state.currentQuestion % state.questionQueue.length];
+  state.questionData = q;
+  const area = document.getElementById('partition-game-area');
+  switch (gameId) {
+    case 'part-whole': renderPartWholeGame(area, q); break;
+    case 'missing-part': renderMissingPartGame(area, q); break;
+    case 'build-number': renderBuildNumberGame(area, q); break;
+    case 'match-ways': renderMatchWaysGame(area, q); break;
+    default: renderPartWholeGame(area, q);
+  }
+  speakCurrentQuestion();
+}
+
+function renderPartWholeGame(area, q) {
+  area.innerHTML = `
+    <div class="text-center mb-4 animate-bounce-in">
+      <p class="text-2xl md:text-3xl font-bold text-white" style="text-shadow:2px 2px 0 rgba(0,0,0,0.3);">Split ${q.whole} into two nests!</p>
+      <p class="text-lg text-yellow-100 mt-1">The two nests must add to ${q.whole}.</p>
+    </div>
+    <div class="bg-white/20 rounded-2xl px-6 py-3 mb-4 text-center">
+      <span class="text-4xl font-bold text-yellow-300">${q.whole}</span>
+      <div class="flex gap-1 justify-center mt-1">${'🥚'.repeat(q.whole)}</div>
+    </div>
+    <div class="flex gap-6 justify-center mb-4 flex-wrap">
+      <div class="text-center">
+        <div class="nest" id="nest-a" style="min-width:120px;"><span class="text-gray-200 font-bold text-lg" id="nest-a-label">Nest A</span></div>
+        <div class="mt-2 flex gap-2 justify-center">
+          <button onclick="adjustNest('a', -1, ${q.whole})" class="dino-btn bg-red-400 text-white font-bold w-12 h-12 text-xl">−</button>
+          <span id="nest-a-count" class="text-2xl font-bold text-white w-10 text-center">0</span>
+          <button onclick="adjustNest('a', 1, ${q.whole})" class="dino-btn bg-green-400 text-white font-bold w-12 h-12 text-xl">+</button>
+        </div>
+      </div>
+      <div class="text-center">
+        <div class="nest" id="nest-b" style="min-width:120px;"><span class="text-gray-200 font-bold text-lg" id="nest-b-label">Nest B</span></div>
+        <div class="mt-2 flex gap-2 justify-center">
+          <button onclick="adjustNest('b', -1, ${q.whole})" class="dino-btn bg-red-400 text-white font-bold w-12 h-12 text-xl">−</button>
+          <span id="nest-b-count" class="text-2xl font-bold text-white w-10 text-center">0</span>
+          <button onclick="adjustNest('b', 1, ${q.whole})" class="dino-btn bg-green-400 text-white font-bold w-12 h-12 text-xl">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="text-center text-white text-xl font-bold mb-3"><span id="nest-total">0</span> total eggs</div>
+    <button onclick="checkPartWhole(${q.whole})" class="dino-btn bg-gradient-to-b from-yellow-400 to-orange-500 text-white text-xl font-bold px-8 py-3 mt-2">Check! ✓</button>`;
+  window._nestA = 0;
+  window._nestB = 0;
+}
+
+function adjustNest(nest, delta, whole) {
+  const key = '_nest' + nest.toUpperCase();
+  const maxAllowed = whole + 5;
+  let val = window[key] + delta;
+  if (val < 0) val = 0;
+  if (val > maxAllowed) val = maxAllowed;
+  window[key] = val;
+  document.getElementById(`nest-${nest}-count`).textContent = val;
+  document.getElementById('nest-total').textContent = window._nestA + window._nestB;
+  const nestEl = document.getElementById(`nest-${nest}`);
+  const labelText = nest === 'a' ? 'Nest A' : 'Nest B';
+  if (val > 0) nestEl.innerHTML = Array(val).fill('<div class="egg in-frame animate-pop" style="width:36px;height:44px;">🥚</div>').join('');
+  else nestEl.innerHTML = `<span class="text-gray-200 font-bold text-lg">${labelText}</span>`;
+}
+
+function checkPartWhole(whole) {
+  if (window._nestA + window._nestB === whole && window._nestA > 0 && window._nestB > 0) correctAnswer('partition');
+  else {
+    showToast(`Try again! Both nests need eggs that add to ${whole}`, 'error');
+    speakText(`Try again! Make sure both nests have eggs that add up to ${whole}.`);
+  }
+}
+
+
+function renderMissingPartGame(area, q) {
+  const showPart1 = Math.random() > 0.5;
+  const shown = showPart1 ? q.part1 : q.part2;
+  const missing = showPart1 ? q.part2 : q.part1;
+  state.currentAnswer = missing;
+  const options = generateOptions(missing);
+  const numFrames = Math.ceil(q.whole / 10);
+  const eggStyle = 'background: linear-gradient(135deg, #FFECD2 0%, #FCB69F 100%); border-color: #E8A87C;';
+
+  let frameMarkup = '';
+  for (let frame = 0; frame < numFrames; frame++) {
+    const cells = Array.from({ length: 10 }, (_, i) => {
+      const overallIndex = frame * 10 + i;
+      if (overallIndex < q.whole) {
+        return `<button type="button" onclick="togglePuzzleEgg(this)" data-active="true" class="ten-frame-cell filled" style="padding:0;appearance:none;background:rgba(255,255,255,0.6);"><div class="egg in-frame" style="${eggStyle}">🥚</div></button>`;
+      }
+      return `<div class="ten-frame-cell"></div>`;
+    }).join('');
+    frameMarkup += `<div class="ten-frame mx-auto mb-3 max-w-[340px]">${cells}</div>`;
+  }
+
+  area.innerHTML = `
+    <div class="text-center mb-4 animate-bounce-in">
+      <p class="text-2xl md:text-3xl font-bold text-white" style="text-shadow:2px 2px 0 rgba(0,0,0,0.3);">Find the missing part!</p>
+    </div>
+    <div class="bg-white/20 rounded-2xl px-6 py-4 mb-4 text-center max-w-md mx-auto">
+      <div class="text-3xl font-bold text-white mb-2">? + ${shown} = ${q.whole}</div>
+      <div class="text-lg text-yellow-100 font-medium">Tap ${shown} eggs away. The eggs left show the missing part.</div>
+    </div>
+    <div class="bg-white/15 rounded-2xl p-4 mb-4 max-w-2xl mx-auto">
+      ${frameMarkup}
+      <div class="flex justify-center gap-4 mt-3 text-white font-bold text-lg flex-wrap">
+        <span>Removed: <span id="puzzle-removed-count">0</span></span>
+        <span>Left: <span id="puzzle-left-count">${q.whole}</span></span>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-3 justify-center mb-4">
+      ${options.map(o => `<button onclick="checkMissingPart(${o},${missing})" class="dino-btn bg-gradient-to-b from-purple-300 to-purple-500 text-white text-2xl font-bold w-16 h-16 flex items-center justify-center">${o}</button>`).join('')}
+    </div>`;
+  state.questionData.speakText = `What number plus ${shown} equals ${q.whole}? Tap ${shown} eggs away to help you work it out.`;
+}
+
+function togglePuzzleEgg(btn) {
+  const active = btn.dataset.active !== 'false';
+  btn.dataset.active = active ? 'false' : 'true';
+  const egg = btn.querySelector('.egg');
+  if (egg) egg.style.opacity = active ? '0.15' : '1';
+  btn.classList.toggle('filled', !active ? true : false);
+  const allPuzzleEggs = [...document.querySelectorAll('.ten-frame button[data-active]')];
+  const removed = allPuzzleEggs.filter(el => el.dataset.active === 'false').length;
+  const left = allPuzzleEggs.length - removed;
+  const removedEl = document.getElementById('puzzle-removed-count');
+  const leftEl = document.getElementById('puzzle-left-count');
+  if (removedEl) removedEl.textContent = removed;
+  if (leftEl) leftEl.textContent = left;
+}
+
+function checkMissingPart(chosen, answer) {
+  chosen === answer ? correctAnswer('partition') : wrongAnswer('partition', answer);
+}
+
+function renderBuildNumberGame(area, q) {
+  area.innerHTML = `
+    <div class="text-center mb-4 animate-bounce-in">
+      <p class="text-2xl md:text-3xl font-bold text-white" style="text-shadow:2px 2px 0 rgba(0,0,0,0.3);">Build ${q.whole} in 2 different ways!</p>
+      <p class="text-lg text-yellow-100 mt-1">Make ${q.whole} with two separate number pairs before you check.</p>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full max-w-5xl">
+      ${renderBlockWayCard(1, q.whole, 'yellow')}
+      ${renderBlockWayCard(2, q.whole, 'cyan')}
+    </div>
+    <div class="text-center text-white text-xl font-bold my-4 space-y-2">
+      <div>Way 1: <span id="block-way1-a-val">0</span> + <span id="block-way1-b-val">0</span> = <span id="block-way1-sum" class="text-yellow-300">0</span></div>
+      <div>Way 2: <span id="block-way2-a-val">0</span> + <span id="block-way2-b-val">0</span> = <span id="block-way2-sum" class="text-cyan-300">0</span></div>
+    </div>
+    <button onclick="checkBuildNumber(${q.whole})" class="dino-btn bg-gradient-to-b from-yellow-400 to-orange-500 text-white text-xl font-bold px-8 py-3">Check! ✓</button>`;
+  window._blockWay1A = 0;
+  window._blockWay1B = 0;
+  window._blockWay2A = 0;
+  window._blockWay2B = 0;
+}
+
+function renderBlockWayCard(way, whole, accent) {
+  const accentClass = accent === 'yellow' ? 'text-yellow-300' : 'text-cyan-300';
+  return `
+    <div class="bg-white/20 rounded-2xl p-4 text-center">
+      <div class="text-xl font-bold text-white mb-3">Way ${way}</div>
+      <div class="grid grid-cols-2 gap-3">
+        ${renderBlockGroupControls(way, 'a', accentClass, whole)}
+        ${renderBlockGroupControls(way, 'b', accentClass, whole)}
+      </div>
+    </div>`;
+}
+
+function renderBlockGroupControls(way, part, accentClass, whole) {
+  const groupId = `way${way}-${part}`;
+  return `
+    <div class="bg-white/10 rounded-2xl p-3">
+      <div class="text-sm text-white/80 font-bold mb-1">Group ${part.toUpperCase()}</div>
+      <div class="flex gap-2 justify-center items-center">
+        <button onclick="adjustBlock('${groupId}',-1,${whole})" class="dino-btn bg-red-400 text-white font-bold w-12 h-12 text-xl">−</button>
+        <div id="block-${groupId}-display" class="flex flex-wrap gap-1 items-center justify-center min-w-[60px] min-h-[40px]"></div>
+        <button onclick="adjustBlock('${groupId}',1,${whole})" class="dino-btn bg-green-400 text-white font-bold w-12 h-12 text-xl">+</button>
+      </div>
+      <span id="block-${groupId}-count" class="text-2xl font-bold ${accentClass} mt-1 block">0</span>
+    </div>`;
+}
+
+function adjustBlock(group, delta, whole) {
+  const key = `_block${group.charAt(0).toUpperCase() + group.slice(1).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())}`;
+  const maxAllowed = whole + 5;
+  let val = (window[key] || 0) + delta;
+  if (val < 0) val = 0;
+  if (val > maxAllowed) val = maxAllowed;
+  window[key] = val;
+
+  const colors = group.endsWith('-a') ? '🟩' : '🟦';
+  document.getElementById(`block-${group}-display`).innerHTML = Array(val).fill(`<span class="text-xl">${colors}</span>`).join('');
+  document.getElementById(`block-${group}-count`).textContent = val;
+
+  const way1A = window._blockWay1A || 0;
+  const way1B = window._blockWay1B || 0;
+  const way2A = window._blockWay2A || 0;
+  const way2B = window._blockWay2B || 0;
+
+  document.getElementById('block-way1-a-val').textContent = way1A;
+  document.getElementById('block-way1-b-val').textContent = way1B;
+  document.getElementById('block-way2-a-val').textContent = way2A;
+  document.getElementById('block-way2-b-val').textContent = way2B;
+  document.getElementById('block-way1-sum').textContent = way1A + way1B;
+  document.getElementById('block-way2-sum').textContent = way2A + way2B;
+}
+
+function checkBuildNumber(whole) {
+  const way1 = [window._blockWay1A || 0, window._blockWay1B || 0];
+  const way2 = [window._blockWay2A || 0, window._blockWay2B || 0];
+  const way1Valid = way1[0] > 0 && way1[1] > 0 && way1[0] + way1[1] === whole;
+  const way2Valid = way2[0] > 0 && way2[1] > 0 && way2[0] + way2[1] === whole;
+  const way1Key = [...way1].sort((a, b) => a - b).join('-');
+  const way2Key = [...way2].sort((a, b) => a - b).join('-');
+  const differentWays = way1Key !== way2Key;
+
+  if (way1Valid && way2Valid && differentWays) {
+    correctAnswer('partition');
+  } else if (!way1Valid || !way2Valid) {
+    showToast(`Both ways need to add to ${whole}.`, 'error');
+    speakText(`Both ways need to add to ${whole}.`);
+  } else {
+    showToast('Make the number in 2 different ways.', 'error');
+    speakText('Make the number in 2 different ways.');
+  }
+}
+
+function renderMatchWaysGame(area, q) {
+  const ways = [];
+  for (let i = 1; i < q.whole; i++) ways.push({ a: i, b: q.whole - i });
+  const correctWays = ways.slice(0, Math.min(3, ways.length));
+  const wrongWayNums = [];
+  for (let i = 0; i < 2; i++) {
+    const wrongTotal = q.whole + randInt(1, 3);
+    const a = randInt(1, Math.max(2, wrongTotal - 1));
+    wrongWayNums.push({ a, b: wrongTotal - a, wrong: true });
+  }
+  const all = [...correctWays.map(w => ({ ...w, correct: true })), ...wrongWayNums].sort(() => Math.random() - 0.5);
+
+  area.innerHTML = `
+    <div class="text-center mb-4 animate-bounce-in">
+      <p class="text-2xl md:text-3xl font-bold text-white" style="text-shadow:2px 2px 0 rgba(0,0,0,0.3);">Ways to make ${q.whole}</p>
+      <p class="text-lg text-yellow-100 mt-1">Tap all the ways that make ${q.whole}!</p>
+    </div>
+    <div class="flex flex-wrap gap-3 justify-center mb-4" id="match-ways-options">
+      ${all.map((w, i) => `<button onclick="toggleMatchWay(this)" data-correct="${w.correct}" data-selected="false" id="mw-${i}" class="dino-btn bg-white/90 text-gray-800 text-lg font-bold px-5 py-3">${w.a} + ${w.b}</button>`).join('')}
+    </div>
+    <button onclick="checkMatchWays()" class="dino-btn bg-gradient-to-b from-yellow-400 to-orange-500 text-white text-xl font-bold px-8 py-3">Check! ✓</button>`;
+}
+
+function toggleMatchWay(btn) {
+  const sel = btn.dataset.selected === 'true';
+  btn.dataset.selected = sel ? 'false' : 'true';
+  if (!sel) {
+    btn.classList.remove('bg-white/90', 'text-gray-800');
+    btn.classList.add('bg-indigo-400', 'text-white');
+  } else {
+    btn.classList.remove('bg-indigo-400', 'text-white');
+    btn.classList.add('bg-white/90', 'text-gray-800');
+  }
+}
+
+function checkMatchWays() {
+  const btns = document.querySelectorAll('#match-ways-options button');
+  let allCorrect = true;
+  btns.forEach(btn => {
+    const sel = btn.dataset.selected === 'true';
+    const isCorrect = btn.dataset.correct === 'true';
+    if (sel !== isCorrect) allCorrect = false;
+  });
+  if (allCorrect) correctAnswer('partition');
+  else {
+    showToast('Check your pairs! Do they all add up right?', 'error');
+    speakText('Not quite. Check each pair adds up correctly.');
+  }
+}
+
+const skillsTestQuestions = [
+  { a: 2, b: 1, answer: 3 },
+  { a: 3, b: 2, answer: 5 },
+  { a: 5, b: 4, answer: 9 },
+  { a: 7, b: 6, answer: 13 }
+];
+
+function startSkillsTest() {
+  state.testQuestion = 0;
+  state.testScore = 0;
+  navigateTo('skills-test');
+  loadSkillsTestQuestion();
+}
+
+function loadSkillsTestQuestion() {
+  if (state.testQuestion >= skillsTestQuestions.length) return completeSkillsTest();
+  const q = skillsTestQuestions[state.testQuestion];
+  const options = generateOptions(q.answer);
+  document.getElementById('test-question').textContent = `${q.a} + ${q.b} = ?`;
+  document.getElementById('test-options').innerHTML = options.map(o => `<button onclick="testAnswer(${o}, ${q.answer})" class="dino-btn bg-gradient-to-b from-purple-300 to-purple-500 text-white text-2xl font-bold w-20 h-20 flex items-center justify-center" style="min-width:80px; min-height:80px;">${o}</button>`).join('');
+  document.getElementById('test-progress').textContent = `Question ${state.testQuestion + 1} of ${skillsTestQuestions.length}`;
+  speakText(q.a + ' plus ' + q.b);
+}
+
+function testAnswer(chosen, answer) {
+  if (chosen === answer) {
+    state.testScore++;
+    showToast('Correct! ⭐', 'success');
+  } else {
+    showToast(`Good try! The answer is ${answer}`, 'error');
+  }
+  state.testQuestion++;
+  setTimeout(loadSkillsTestQuestion, 800);
+}
+
+
+
+function completeSkillsTest() {
+  const score = state.testScore;
+  const total = skillsTestQuestions.length;
+  const pct = Math.round(score / total * 100);
+  let startLevel = 1;
+
+  if (pct >= 75) {
+    state.difficulty = 'hard';
+    state.skillLevel = 'hard';
+    startLevel = 3;
+    showToast('You are starting on Level 3! 🌟', 'success');
+    speakText('Excellent! You are starting on level 3.');
+  } else if (pct >= 50) {
+    state.difficulty = 'medium';
+    state.skillLevel = 'medium';
+    startLevel = 2;
+    showToast('You are starting on Level 2! ⭐', 'success');
+    speakText('Great job! You are starting on level 2.');
+  } else {
+    state.difficulty = 'easy';
+    state.skillLevel = 'easy';
+    startLevel = 1;
+    showToast('You are starting on Level 1! 🦖', 'success');
+    speakText('No worries! You are starting on level 1.');
+  }
+
+  setStartingGameLevels(startLevel);
+  state.mapStage = Math.max(state.mapStage, startLevel);
+  state.hasCompletedSkillsTest = true;
+  saveStudentProgress();
+  setTimeout(() => navigateTo('home'), 1400);
+}
+
+
+function correctAnswer(type) {
+  state.score[type]++;
+  state.questionsAnswered++;
+  state.currentQuestion++;
+  state.stars++;
+  if (type === 'addition') updateAddScore();
+  else updatePartScore();
+  const encouragements = ['Amazing!', 'Super!', 'Brilliant!', 'Roarsome!', 'Dino-mite!', 'Great job!'];
+  const msg = encouragements[Math.floor(Math.random() * encouragements.length)];
+  showToast(msg + ' ⭐', 'success');
+  speakText(msg);
+  setTimeout(() => {
+    if (state.questionsAnswered >= state.totalQuestions) finishGame(type);
+    else if (type === 'addition') loadAdditionRound(state.currentGameType);
+    else loadPartitionRound(state.currentGameType);
+  }, 1200);
+}
+
+function wrongAnswer(type, correctAns) {
+  const current = state.questionQueue[state.currentQuestion];
+  if (current) state.questionQueue.push(current);
+  state.currentQuestion++;
+  state.sessionWrong++;
+  const kind = ['Almost!', 'Good try!', 'Nearly there!', 'Keep going!'];
+  const msg = kind[Math.floor(Math.random() * kind.length)] + ` The answer was ${correctAns}.`;
+  showToast(msg, 'error');
+  speakText(msg);
+  setTimeout(() => {
+    if (type === 'addition') loadAdditionRound(state.currentGameType);
+    else loadPartitionRound(state.currentGameType);
+  }, 2000);
+}
+
+
+
+function finishGame(type) {
+  const score = state.score[type];
+  const total = state.totalQuestions;
+  const pct = Math.round(score / total * 100);
+
+  state.gamesCompleted++;
+  state.stars += pct === 100 ? 2 : 1;
+  state.lastCompletedGame = state.currentGameType;
+  state.selectedMapGame = state.currentGameType;
+  state.selectedMapType = type;
+  state.mapStage = state.mapStage + 1;
+
+  if (type === 'addition') {
+    state.additionAttempts += total;
+    state.additionCorrectTotal += score;
+    state.incorrectAddition += (total - score);
+  } else {
+    state.partitionAttempts += total;
+    state.partitionCorrectTotal += score;
+    state.incorrectPartition += (total - score);
+  }
+
+  let leveledUp = false;
+  if (pct === 100 && state.currentGameType) {
+    state.gameLevels[state.currentGameType] = getCurrentGameLevel() + 1;
+    syncOverallLevel();
+    leveledUp = true;
+  } else {
+    syncOverallLevel();
+  }
+
+  saveStudentProgress();
+
+  let icon = '🌟', title = 'Well Done!', reward = '⭐';
+  if (pct === 100) {
+    icon = '🏆';
+    title = 'PERFECT!';
+    reward = '⭐⭐';
+  } else if (pct >= 80) {
+    icon = '🌟';
+    title = 'Brilliant!';
+  } else if (pct >= 60) {
+    icon = '👏';
+    title = 'Great Try!';
+  } else {
+    icon = '💪';
+    title = 'Keep Practising!';
+  }
+
+  const gameName = games.find(g => g.id === state.currentGameType)?.name || 'this game';
+  const gameLevelText = leveledUp
+    ? ` ${gameName} is now Level ${getGameLevel(state.currentGameType)}!`
+    : ' You moved to the next stop on the map!';
+  showCelebration(icon, title, `You got ${score} out of ${total}!${gameLevelText}`, reward);
+
+  setTimeout(() => {
+    closeCelebration();
+    navigateTo('map');
+  }, 3200);
+}
+
+
+
+function getAccuracy(profile) {
+  const totalAttempts = (profile.addition_attempts || 0) + (profile.partition_attempts || 0);
+  const totalCorrect = (profile.addition_correct_total || 0) + (profile.partition_correct_total || 0);
+  if (!totalAttempts) return 0;
+  return Math.round((totalCorrect / totalAttempts) * 100);
+}
+
+function getNeedsHelpLabel(profile) {
+  const addWrong = profile.incorrect_addition || 0;
+  const partWrong = profile.incorrect_partition || 0;
+  const accuracy = getAccuracy(profile);
+
+  if ((profile.games_completed || 0) === 0) return 'Not enough data yet';
+  if (accuracy >= 85) return 'Working confidently';
+  if (addWrong > partWrong) return 'Addition facts';
+  if (partWrong > addWrong) return 'Partitioning numbers';
+  return 'A mix of both';
+}
+
+function renderLeaderboard() {
+  const listEl = document.getElementById('leaderboard-list');
+  listEl.innerHTML = '';
+  const classPlayers = getAllPlayers()
+    .filter(player => !state.studentClass || player.student_class === state.studentClass)
+    .sort((a, b) => {
+      if ((b.level || 1) !== (a.level || 1)) return (b.level || 1) - (a.level || 1);
+      if ((b.stars || 0) !== (a.stars || 0)) return (b.stars || 0) - (a.stars || 0);
+      return (b.games_completed || 0) - (a.games_completed || 0);
+    });
+
+  let yourRank = 1;
+  classPlayers.forEach((player, idx) => {
+    if (player.student_name === state.studentName && player.student_class === state.studentClass) {
+      yourRank = idx + 1;
+    }
+  });
+
+  document.getElementById('lb-your-name').textContent = `${state.avatar} ${state.studentName || 'Player'}`;
+  document.getElementById('lb-your-rank').textContent = `#${yourRank}`;
+  document.getElementById('lb-your-stars').textContent = `Level ${syncOverallLevel()} • ${state.stars || 0} Stars`;
+
+  classPlayers.slice(0, 10).forEach((player, idx) => {
+    const isYou = player.student_name === state.studentName && player.student_class === state.studentClass;
+    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+    const item = document.createElement('div');
+    item.className = `flex items-center justify-between p-3 rounded-xl ${isYou ? 'bg-yellow-400/30 border-2 border-yellow-300' : 'bg-white/10'} animate-slide-up`;
+    item.style.animationDelay = (idx * 0.1) + 's';
+    item.innerHTML = `
+      <div class="flex items-center gap-2 flex-1">
+        <span class="text-2xl font-bold min-w-[40px]">${medal}</span>
+        <span class="text-2xl">${player.avatar || '🦕'}</span>
+        <div class="flex-1">
+          <span class="text-white font-bold">${player.student_name}</span>
+          <span class="text-white/50 text-sm ml-2">${player.student_class || 'Class'}</span>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="text-lg font-bold text-yellow-300 block">Level ${player.level || 1}</span>
+        <span class="text-white/80 text-sm">${player.stars || 0} ⭐</span>
+      </div>`;
+    listEl.appendChild(item);
+  });
+}
+
+function renderMap() {
+  const selectedGame = games.find(g => g.id === state.selectedMapGame);
+  const selectedLevel = selectedGame ? getGameLevel(selectedGame.id) : null;
+  const titleEl = document.getElementById('map-title');
+  const statusEl = document.getElementById('map-status-text');
+  const nextBadge = document.getElementById('map-next-badge');
+  const nextText = document.getElementById('map-next-text');
+  const primaryBtn = document.getElementById('map-primary-btn');
+  const secondaryBtn = document.getElementById('map-secondary-btn');
+  const path = document.getElementById('map-path');
+  const overviewSection = document.getElementById('map-overview-section');
+  const overviewGrid = document.getElementById('map-overview-grid');
+  const summaryStats = document.getElementById('map-summary-stats');
+  const pathSection = document.getElementById('map-path-section');
+  const nextSection = document.getElementById('map-next-section');
+
+  document.getElementById('map-total-stars').textContent = state.stars;
+  document.getElementById('map-current-level').textContent = syncOverallLevel();
+  document.getElementById('map-games-played').textContent = state.gamesCompleted;
+
+  path.innerHTML = '';
+  overviewGrid.innerHTML = '';
+
+  if (selectedGame) {
+    summaryStats.style.display = 'none';
+    overviewSection.style.display = 'none';
+    pathSection.style.display = 'block';
+    nextSection.style.display = 'none';
+    titleEl.textContent = `🗺️ ${selectedGame.name}`;
+    statusEl.textContent = `Tap Level ${selectedLevel} to play. You need 100% to unlock the next stop.`;
+
+    const startLevel = Math.max(1, selectedLevel - 2);
+    const endLevel = selectedLevel + 8;
+    const routeIcons = ['🌿','🦴','🪨','🌋','✨','🪺','🌴','💎'];
+
+    for (let level = startLevel; level <= endLevel; level++) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex flex-col items-center';
+      wrapper.style.marginTop = ((level - startLevel) % 2 === 0) ? '-12px' : '18px';
+
+      const node = document.createElement(level === selectedLevel ? 'button' : 'div');
+      const isPast = level < selectedLevel;
+      const isCurrent = level === selectedLevel;
+      node.className = 'path-node ' + (isPast ? 'completed' : isCurrent ? 'current playable' : 'locked');
+      node.style.width = '88px';
+      node.style.height = '88px';
+      node.style.fontSize = '1rem';
+      node.style.borderWidth = '5px';
+      node.style.boxShadow = isCurrent
+        ? '0 0 0 8px rgba(255,255,255,0.18), 0 12px 26px rgba(0,0,0,0.28)'
+        : '0 8px 18px rgba(0,0,0,0.2)';
+      node.innerHTML = isPast
+        ? `<div class="flex flex-col items-center"><span class="text-2xl">🏁</span><span class="text-xs font-bold">L${level}</span></div>`
+        : isCurrent
+          ? `<div class="flex flex-col items-center gap-1">${getAvatarBadgeHTML('w-12 h-12', 'text-2xl')}<span class="text-[11px] font-bold">PLAY</span></div>`
+          : `<div class="flex flex-col items-center"><span class="text-xl">${routeIcons[(level - startLevel) % routeIcons.length]}</span><span class="text-xs font-bold">L${level}</span></div>`;
+
+      if (isCurrent) {
+        node.onclick = () => startSelectedMapGame();
+        node.setAttribute('aria-label', `Play level ${selectedLevel}`);
+      }
+
+      const label = document.createElement('div');
+      label.className = 'text-white text-sm font-bold mt-2 text-center';
+      label.innerHTML = `Level ${level}<div class="text-yellow-100/90 text-xs font-medium">${getLevelLandmark(level)}</div>`;
+
+      wrapper.appendChild(node);
+      wrapper.appendChild(label);
+      path.appendChild(wrapper);
+
+      if (level < endLevel) {
+        const connector = document.createElement('div');
+        connector.className = 'text-3xl';
+        connector.style.margin = '8px 2px 0';
+        connector.style.transform = ((level - startLevel) % 2 === 0) ? 'rotate(10deg)' : 'rotate(-10deg)';
+        connector.textContent = '⋯🌿⋯';
+        path.appendChild(connector);
+      }
+    }
+  } else {
+    summaryStats.style.display = 'none';
+    overviewSection.style.display = 'block';
+    pathSection.style.display = 'none';
+    nextSection.style.display = 'none';
+    titleEl.textContent = '🗺️ Game Progress';
+    statusEl.textContent = 'Tap any game to open its own level path. Every game progresses separately.';
+
+    games.forEach((game, index) => {
+      const level = getGameLevel(game.id);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'bg-white/12 hover:bg-white/20 backdrop-blur-sm rounded-3xl p-4 text-left transition animate-slide-up';
+      card.style.animationDelay = `${index * 0.05}s`;
+      card.onclick = () => openGameMap(game.id, game.type);
+      const previewStart = Math.max(1, level - 1);
+      const previewEnd = level + 4;
+      const miniNodes = Array.from({ length: previewEnd - previewStart + 1 }, (_, i) => {
+        const stage = previewStart + i;
+        return `<span class="inline-flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold ${stage < level ? 'bg-yellow-400 text-amber-900' : stage === level ? 'bg-red-400 text-white ring-4 ring-white/20' : 'bg-white/20 text-white/80'}">${stage < level ? '✓' : stage === level ? (game.icon || '🦖') : stage}</span>`;
+      }).join('<span class="text-white/35 text-lg">⋯</span>');
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-3 mb-2">
+          <div class="flex items-center gap-3">
+            <span class="text-4xl">${game.icon}</span>
+            <div>
+              <div class="text-white font-bold text-lg">${game.name}</div>
+              <div class="text-yellow-100 text-sm">Current level ${level} • ${getLevelRangeLabel(level)}</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 flex-wrap mb-2">${miniNodes}</div>
+        <div class="text-yellow-100 text-sm font-semibold">Tap to open the map ▶</div>
+      `;
+      overviewGrid.appendChild(card);
+    });
+
+    nextBadge.innerHTML = getAvatarBadgeHTML('w-16 h-16', 'text-3xl');
+    nextText.textContent = '';
+    primaryBtn.textContent = '';
+    secondaryBtn.textContent = '';
+  }
+}
+
+function renderProfile() {
+  document.getElementById('current-avatar').innerHTML = getAvatarBadgeHTML('w-40 h-40', 'text-8xl');
+  document.getElementById('avatar-name').textContent = state.avatarName;
+  document.getElementById('avatar-level').textContent = syncOverallLevel();
+  document.getElementById('dino-name-input').value = state.avatarName;
+  const grid = document.getElementById('avatar-grid');
+  grid.innerHTML = '';
+  allAvatars.forEach(av => {
+    const unlocked = state.stars >= av.unlockStars;
+    const btn = document.createElement('button');
+    btn.className = `rounded-2xl p-3 text-center transition-all ${unlocked ? 'bg-white/20 hover:bg-white/30 cursor-pointer' : 'bg-black/20 opacity-50'} ${state.avatar === av.emoji ? 'ring-4 ring-yellow-400 bg-yellow-400/30' : ''}`;
+    btn.innerHTML = `<div class="text-4xl mb-1">${unlocked ? av.emoji : '🔒'}</div><div class="text-xs font-bold text-white">${av.name}</div>${!unlocked ? `<div class="text-xs text-yellow-300">⭐ ${av.unlockStars}</div>` : ''}`;
+    if (unlocked) {
+      btn.onclick = () => {
+        state.avatar = av.emoji;
+        state.avatarName = av.name;
+        renderProfile();
+        renderHome();
+        showToast(`You chose ${av.name}!`, 'info');
+        saveStudentProgress();
+      };
+    }
+    grid.appendChild(btn);
+  });
+
+  const colourGrid = document.getElementById('avatar-colour-grid');
+  const colourNote = document.getElementById('avatar-colour-note');
+  colourGrid.innerHTML = '';
+  const coloursUnlocked = state.stars >= 245;
+  colourNote.textContent = coloursUnlocked
+    ? 'Choose a dinosaur colour theme for your adventures.'
+    : 'Collect 245 stars to unlock dinosaur colours.';
+
+  avatarColours.forEach(option => {
+    const unlocked = state.stars >= option.unlockStars;
+    const btn = document.createElement('button');
+    btn.className = `rounded-2xl p-3 text-center transition-all ${unlocked ? 'bg-white/10 hover:bg-white/20 cursor-pointer' : 'bg-black/20 opacity-50'} ${state.avatarColor === option.id ? 'ring-4 ring-yellow-400' : ''}`;
+    btn.innerHTML = `<div class="w-14 h-14 mx-auto rounded-full border-4 border-white/50 flex items-center justify-center text-2xl shadow-md" style="background:${option.gradient};">${unlocked ? state.avatar : '🔒'}</div><div class="text-xs font-bold text-white mt-2">${option.name}</div>`;
+    if (unlocked) {
+      btn.onclick = () => {
+        state.avatarColor = option.id;
+        renderProfile();
+        renderHome();
+        showToast(`${option.name} dino selected!`, 'success');
+        saveStudentProgress();
+      };
+    }
+    colourGrid.appendChild(btn);
+  });
+}
+
+function saveDinoName() {
+  const name = document.getElementById('dino-name-input').value.trim();
+  if (!name) return;
+  state.avatarName = name;
+  document.getElementById('avatar-name').textContent = name;
+  showToast(`Your dino is now called ${name}! 🦕`, 'success');
+  renderHome();
+  saveStudentProgress();
+}
+
+
+async function removeStudentProfile(name, className) {
+  if (!name || !className) return;
+  const confirmed = window.confirm(`Remove ${name} from the dashboard?`);
+  if (!confirmed) return;
+
+  const key = getProfileKey(name, className);
+  const profiles = getStoredProfiles().filter(profile => getProfileKey(profile.student_name, profile.student_class) !== key);
+  saveStoredProfiles(profiles);
+  markProfileDeleted(name, className);
+
+  if (window.dataSdk && typeof window.dataSdk.delete === 'function') {
+    const remote = (state.allStudents || []).find(profile => getProfileKey(profile.student_name, profile.student_class) === key);
+    if (remote && remote.__backendId) {
+      try {
+        await window.dataSdk.delete(remote.__backendId);
+      } catch (error) {
+        console.warn('Remote delete not available, hiding locally instead.');
+      }
+    }
+  }
+
+  if (getProfileKey(state.studentName, state.studentClass) === key) {
+    logoutStudent();
+  }
+
+  renderSavedProfilesList();
+  renderTeacher();
+  showToast(`${name} removed.`, 'success');
+}
+
+function renderTeacher() {
+  const players = getAllPlayers();
+  const classSelect = document.getElementById('teacher-class-filter');
+  const classOptions = Array.from(new Set(players.map(p => p.student_class).filter(Boolean))).sort();
+
+  const previousValue = classSelect.value || 'all';
+  classSelect.innerHTML = `<option value="all">All classes</option>` + classOptions.map(cls => `<option value="${cls}">${cls}</option>`).join('');
+  classSelect.value = classOptions.includes(previousValue) || previousValue === 'all' ? previousValue : (state.studentClass || 'all');
+
+  const selectedClass = classSelect.value || 'all';
+  const filtered = players
+    .filter(player => selectedClass === 'all' || player.student_class === selectedClass)
+    .sort((a, b) => {
+      if ((b.level || 1) !== (a.level || 1)) return (b.level || 1) - (a.level || 1);
+      if ((b.stars || 0) !== (a.stars || 0)) return (b.stars || 0) - (a.stars || 0);
+      return getAccuracy(b) - getAccuracy(a);
+    });
+
+  const summaryCards = document.getElementById('teacher-summary-cards');
+  const averageAccuracy = filtered.length ? Math.round(filtered.reduce((sum, player) => sum + getAccuracy(player), 0) / filtered.length) : 0;
+  const supportCount = filtered.filter(player => getAccuracy(player) < 75 && (player.games_completed || 0) > 0).length;
+  summaryCards.innerHTML = `
+    <div class="bg-blue-50 rounded-2xl p-4 border border-blue-100"><div class="text-sm text-blue-600 font-semibold">Students shown</div><div class="text-3xl font-bold text-blue-900">${filtered.length}</div></div>
+    <div class="bg-green-50 rounded-2xl p-4 border border-green-100"><div class="text-sm text-green-600 font-semibold">Average accuracy</div><div class="text-3xl font-bold text-green-900">${averageAccuracy}%</div></div>
+    <div class="bg-orange-50 rounded-2xl p-4 border border-orange-100"><div class="text-sm text-orange-600 font-semibold">Need support</div><div class="text-3xl font-bold text-orange-900">${supportCount}</div></div>
+  `;
+
+  const tbody = document.getElementById('student-table-body');
+  tbody.innerHTML = '';
+  filtered.forEach(player => {
+    const tr = document.createElement('tr');
+    tr.className = 'border-b border-gray-50';
+    const accuracy = getAccuracy(player);
+    const removeCall = `removeStudentProfile(${JSON.stringify(player.student_name || '')}, ${JSON.stringify(player.student_class || '')})`;
+    tr.innerHTML = `
+      <td class="py-3 pr-4 font-medium text-gray-800">${player.avatar || '🦕'} ${player.student_name}</td>
+      <td class="py-3 pr-4 text-gray-700 font-bold">${player.level || 1}</td>
+      <td class="py-3 pr-4 text-yellow-600 font-bold">${player.stars || 0}</td>
+      <td class="py-3 pr-4"><span class="px-2 py-1 rounded-full text-sm font-bold ${accuracy >= 85 ? 'bg-green-100 text-green-700' : accuracy >= 70 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}">${accuracy}%</span></td>
+      <td class="py-3 pr-4 text-gray-500 text-sm">${getNeedsHelpLabel(player)}</td>
+      <td class="py-3 text-right"><button type="button" onclick='${removeCall}' class="rounded-xl bg-red-100 text-red-700 font-bold px-3 py-2 text-sm hover:bg-red-200 transition">Remove</button></td>`;
+    tbody.appendChild(tr);
+  });
+
+  const helpList = document.getElementById('teacher-needs-help-list');
+  const supportStudents = filtered.filter(player => getNeedsHelpLabel(player) !== 'Working confidently' && getNeedsHelpLabel(player) !== 'Not enough data yet');
+
+  if (!supportStudents.length) {
+    helpList.innerHTML = `<div class="bg-green-50 rounded-2xl p-4 border border-green-100 text-green-700 font-semibold">No students are currently flagged for extra help in this view.</div>`;
+  } else {
+    helpList.innerHTML = supportStudents.map(player => `
+      <div class="bg-orange-50 rounded-2xl p-4 border border-orange-100">
+        <div class="font-bold text-gray-800 mb-1">${player.avatar || '🦕'} ${player.student_name} <span class="text-sm text-gray-500">${player.student_class || ''}</span></div>
+        <div class="text-sm text-orange-700 font-semibold">${getNeedsHelpLabel(player)}</div>
+        <div class="text-sm text-gray-500 mt-1">Accuracy: ${getAccuracy(player)}%</div>
+      </div>
+    `).join('');
+  }
+}
+
+
+function updateTeacherSettings() {}
+
+
+function assignActivity(name) {
+  showToast(`Assigned "${name}" to the selected class!`, 'success');
+}
+
+function setupTouchDrag() {
+  const eggs = document.querySelectorAll('.egg[draggable]');
+  eggs.forEach(egg => {
+    egg.addEventListener('touchstart', handleTouchStart, { passive: false });
+    egg.addEventListener('touchmove', handleTouchMove, { passive: false });
+    egg.addEventListener('touchend', handleTouchEnd, { passive: false });
+  });
+}
+
+let dragClone = null, dragSource = null;
+
+function handleTouchStart(e) {
+  e.preventDefault();
+  dragSource = e.target.closest('.egg');
+  if (!dragSource) return;
+  const touch = e.touches[0];
+  dragClone = dragSource.cloneNode(true);
+  dragClone.style.position = 'fixed';
+  dragClone.style.zIndex = '9999';
+  dragClone.style.pointerEvents = 'none';
+  dragClone.style.opacity = '0.8';
+  dragClone.style.transform = 'scale(1.2)';
+  dragClone.style.left = (touch.clientX - 26) + 'px';
+  dragClone.style.top = (touch.clientY - 32) + 'px';
+  document.body.appendChild(dragClone);
+  dragSource.style.opacity = '0.3';
+}
+
+function handleTouchMove(e) {
+  if (!dragClone) return;
+  e.preventDefault();
+  const touch = e.touches[0];
+  dragClone.style.left = (touch.clientX - 26) + 'px';
+  dragClone.style.top = (touch.clientY - 32) + 'px';
+}
+
+
+function handleTouchEnd(e) {
+  if (!dragClone || !dragSource) return;
+  const touch = e.changedTouches[0];
+  if (dragClone.parentNode) dragClone.remove();
+  dragClone = null;
+  const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY);
+  const cell = dropTarget ? dropTarget.closest('.ten-frame-cell') : null;
+  const workArea = dropTarget ? dropTarget.closest('#working-area') : null;
+
+  if (cell && !cell.classList.contains('filled')) {
+    hideSourceEgg(dragSource);
+    cell.classList.add('filled');
+    cell.innerHTML = '';
+    cell.appendChild(createPlacedEggElement(dragSource, true));
+    updateTenFramePlacedUI();
+    dragSource.style.opacity = '1';
+  } else if (workArea) {
+    placeEggInWorkingArea(dragSource);
+    dragSource.style.opacity = '1';
+  } else {
+    dragSource.style.opacity = '1';
+  }
+  dragSource = null;
+}
+
+
+const defaultConfig = {
+  app_title: 'Dino Maths Adventure',
+  welcome_message: 'Ready for a dino adventure?',
+  background_color: '#5CB85C',
+  surface_color: '#FFFFFF',
+  text_color: '#FFFFFF',
+  primary_action_color: '#FF9800',
+  secondary_action_color: '#9C27B0',
+  font_family: 'Fredoka',
+  font_size: 16
+};
+
+function applyConfig(config) {
+  const title = config.app_title || defaultConfig.app_title;
+  const welcome = config.welcome_message || defaultConfig.welcome_message;
+  const font = config.font_family || defaultConfig.font_family;
+  const baseSize = config.font_size || defaultConfig.font_size;
+  const titleEl = document.getElementById('home-title');
+  const welcomeEl = document.getElementById('home-welcome');
+  if (titleEl) {
+    titleEl.textContent = title;
+    titleEl.style.fontFamily = `${font}, Baloo 2, sans-serif`;
+    titleEl.style.fontSize = `${baseSize * 2.5}px`;
+  }
+  if (welcomeEl) {
+    welcomeEl.textContent = welcome;
+    welcomeEl.style.fontFamily = `${font}, Baloo 2, sans-serif`;
+    welcomeEl.style.fontSize = `${baseSize * 1.3}px`;
+  }
+  document.querySelectorAll('h1,h2,h3,p,span,button,label,td,th').forEach(el => {
+    el.style.fontFamily = `${font}, Baloo 2, sans-serif`;
+  });
+}
+
+if (window.elementSdk) {
+  window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async config => applyConfig(config),
+    mapToCapabilities: config => ({
+      recolorables: [
+        { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+        { get: () => config.surface_color || defaultConfig.surface_color, set: v => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+        { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+        { get: () => config.primary_action_color || defaultConfig.primary_action_color, set: v => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); } },
+        { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: v => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); } }
+      ],
+      borderables: [],
+      fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+      fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: v => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+    }),
+    mapToEditPanelValues: config => new Map([
+      ['app_title', config.app_title || defaultConfig.app_title],
+      ['welcome_message', config.welcome_message || defaultConfig.welcome_message]
+    ])
+  });
+}
+
+async function init() {
+  await initializeDataSDK();
+  applyConfig(defaultConfig);
+  if (window.lucide) lucide.createIcons();
+  checkForReturningStudent();
+  renderHome();
+  updateGlobalLogoutButton('student-name');
+}
+
+init();
+  </script>
+ </body>
+</html>
